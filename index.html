@@ -34,7 +34,7 @@ button:disabled{opacity:.5;cursor:default}
 .status{margin-top:14px;font-size:14px;min-height:20px}
 .board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:20px}
 .day{background:var(--card);color:var(--ink);border-radius:12px;padding:10px;min-height:200px;display:flex;flex-direction:column;gap:6px}
-.day.today{outline:3px solid var(--acc)}
+.day.today{outline:3px solid var(--acc);scroll-margin-top:16px}
 .day.past{opacity:.6}
 .wk{grid-column:1/-1;margin-top:14px;font-size:17px}
 .dh{display:flex;justify-content:space-between;align-items:baseline;font-family:Outfit,sans-serif;font-weight:600}
@@ -50,6 +50,8 @@ details.it[open] summary b::after{content:" ▴"}
 .steps p{margin:0 0 6px}
 .steps ol{margin:0;padding-left:18px}
 .steps li{margin:2px 0}
+.steps li b{display:inline;font-size:13px}
+.steps .how{font-size:13px;opacity:.85}
 .steps .in{margin-left:14px}
 .steps .rep{list-style:none;margin-left:-18px;font-weight:600;margin-top:6px}
 .k-cf{background:var(--peach);color:var(--peach-ink)}
@@ -212,7 +214,7 @@ const LEVELS = [
 const lvl = i => LEVELS[Math.max(0, Math.min(i, LEVELS.length - 1))];
 
 const fm = m => m % 1 ? `${Math.round(m * 60)}s` : `${m}m`;
-const WU = '- Opwarmen wandelen of rustig joggen 5m Z1 HR\n- Loopscholing enkelcirkels kuitheffen skips 4m Z1 HR';
+const WU = '- Opwarmen wandelen of rustig joggen 5m Z1 HR\n- Enkelcirkels 1m Z1 HR\n- Kuitheffen 1m Z1 HR\n- Skips 2m Z1 HR';
 const CD = '- Uitwandelen 3m Z1 HR';
 
 function qDesc(L) {
@@ -404,7 +406,7 @@ const today = () => TP.ymd(new Date());
 const LS = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const SS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 let cfg = { key: LS('tp.key') || '', ath: LS('tp.ath') || '0', cfWords: LS('tp.cfWords') || 'groepsles, crossfit, flock' };
-let state = null, data = null, result = null, demo = false;
+let state = null, data = null, result = null, demo = false, jumped = false;
 const status = m => { $('status').textContent = m; };
 
 async function api(path, method = 'GET', body) {
@@ -513,13 +515,16 @@ async function run(doSync = true) {
 // Zet intervals.icu-workouttekst om naar leesbare stappen.
 function stepsHtml(text) {
   const unit = d => d.replace(/^(\d+(?:\.\d+)?)m$/, '$1 min').replace(/^(\d+)s$/, '$1 s').replace(/^(\d+(?:\.\d+)?)km$/, '$1 km').replace(/^(\d+)mtr$/, '$1 m');
-  const zone = t => t.replace(/Z(\d)(?:-Z(\d))? HR/, (_, a, b) => b ? `hartslagzone ${a}–${b}` : `hartslagzone ${a}`);
+  const ZONES = { 1: 'heel rustig: wandelen of heel traag joggen', 2: 'rustig: je kunt nog gewoon praten', 3: 'stevig: praten lukt nog in korte zinnen', 4: 'zwaar: je kunt nog maar een paar woorden zeggen', 5: 'maximaal: alles geven' };
+  const zone = t => t.replace(/Z(\d)(?:-Z(\d))? HR/, (_, a, b) => b ? `zone ${a}–${b}` : `zone ${a} (${ZONES[a] || ''})`);
+  // Uitleg bij oefeningen van de loopscholing (ook op je horloge staan ze als aparte stap).
+  const HOW = { Enkelcirkels: 'sta op één been en laat de andere voet in de lucht rondjes draaien, 10× per richting, dan wisselen', Kuitheffen: 'ga langzaam op je tenen staan en zak weer, 15×', Skips: 'huppelpasjes waarbij je je knieën wat hoger optrekt dan normaal, 2× 20 meter, rustig terugwandelen' };
   const notes = [], li = []; let inRep = false;
   for (const raw of text.split('\n')) {
     const l = raw.trim(); if (!l) { inRep = false; continue; }
     const st = /^- (.*?)\s*(\d+(?:\.\d+)?(?:km|mtr|m|s))\s+(.*)$/.exec(l);
     const rep = /^(\d+)x$/i.exec(l);
-    if (st) li.push(`<li${inRep ? ' class="in"' : ''}>${esc(st[1] || 'Lopen')} · ${esc(unit(st[2]))} · ${esc(zone(st[3]))}</li>`);
+    if (st) li.push(`<li${inRep ? ' class="in"' : ''}><b>${esc(st[1] || 'Lopen')}</b> · ${esc(unit(st[2]))} · ${esc(zone(st[3]))}${HOW[st[1]] ? `<br><span class="how">${esc(HOW[st[1]])}</span>` : ''}</li>`);
     else if (rep && (inRep = true)) li.push(`<li class="rep">${esc(rep[1])}× herhalen:</li>`);
     else if (!li.length) notes.push(`<p>${esc(l)}</p>`);
     else li.push(`<li>${esc(l)}</li>`);
@@ -563,6 +568,8 @@ function render() {
     return `${head}<div class="day${d.date === t ? ' today' : ''}"><div class="dh">${esc(TP.DAYS[d.dow])} <small>${esc(date)}</small></div>${items}<div class="why">${d.why.map(esc).join('<br>')}</div>${btn}</div>`;
   }).join('');
   renderAlerts(); renderCheck(); renderRpe(); renderProgress();
+  // Op een gsm (smal scherm) bij het openen één keer naar vandaag springen.
+  if (!jumped && matchMedia('(max-width: 900px)').matches) { const el = document.querySelector('.day.today'); if (el) { el.scrollIntoView({ block: 'start' }); jumped = true; } }
 }
 
 function renderAlerts() {
