@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mijn trainingsplan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--sky:light-dark(#ece6f7,#29243a);--bg:light-dark(#fbf5ef,#1c1922);--card:light-dark(#ffffff,#25212e);--ink:light-dark(#3a3550,#f1ebf6);
+--soft:light-dark(#f3ece4,#2c2836);--line:light-dark(#e2d8cc,#433c52);--mute:light-dark(#6f6880,#b1a9c0);
+--acc:#8e87c9;--acc-ink:#1f1a45;--or:#e39478;--peach:#f2b8a2;--peach-ink:#5a2818;--run:#a8c7e8;--run-ink:#1e3a57;
+--q:#8e87c9;--q-ink:#ffffff;--row:#b5dcc9;--row-ink:#1d4434;--rest:#e9e3dc;--rest-ink:#6a6258;--bad:#c4452f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:700}
+h2{font-size:clamp(24px,3vw,32px);font-weight:600;margin-bottom:16px}
+h3{font-size:19px;font-weight:600}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--sky);color:var(--ink);padding-bottom:24px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.sub{font-size:17px;margin-top:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid currentColor;background:transparent;cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.status{margin-top:14px;font-size:14px;min-height:20px}
+.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:20px}
+.day{background:var(--card);color:var(--ink);border-radius:12px;padding:10px;min-height:200px;display:flex;flex-direction:column;gap:6px}
+.day.today{outline:3px solid var(--acc)}
+.day.past{opacity:.6}
+.wk{grid-column:1/-1;margin-top:14px;font-size:17px}
+.dh{display:flex;justify-content:space-between;align-items:baseline;font-family:Outfit,sans-serif;font-weight:600}
+.dh small{font-family:Inter;font-weight:400;color:var(--mute);font-size:13px}
+.it{border-radius:8px;padding:8px;font-size:14px;line-height:1.3}
+.it b{display:block;font-size:15px}
+.it span{font-size:13px;opacity:.85}
+.k-cf{background:var(--peach);color:var(--peach-ink)}
+.k-easy,.k-long{background:var(--run);color:var(--run-ink)}
+.k-q,.k-test{background:var(--q);color:var(--q-ink)}
+.k-row{background:var(--row);color:var(--row-ink)}
+.k-rest{background:var(--rest);color:var(--rest-ink)}
+.k-ankle{border:2px dashed var(--line);color:var(--mute)}
+.k-off{background:var(--soft);color:var(--mute);border:2px solid var(--line)}
+.k-done{background:var(--soft);color:var(--ink)}
+.why{font-size:13px;color:var(--mute);margin-top:auto}
+.addcf{min-height:36px;font-size:13px;padding:0 8px;border-width:1px;border-style:dashed;color:var(--mute);margin-top:4px}
+.alerts{display:grid;gap:10px}
+.alert{border-radius:12px;padding:14px 16px;background:var(--soft);border-left:6px solid var(--run)}
+.alert.warn{border-left-color:var(--bad)}
+.alert.prop{border-left-color:var(--acc)}
+.alert .btns{margin-top:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend{font-weight:600;margin-bottom:6px}
+.scale{display:flex;flex-wrap:wrap;gap:6px}
+.scale label{position:relative}
+.scale input{position:absolute;opacity:0}
+.scale span{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);cursor:pointer}
+.scale input:checked+span{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.scale input:focus-visible+span{outline:3px solid var(--acc)}
+.hint{font-size:13px;color:var(--mute)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.fig b{display:block;font-family:Outfit,sans-serif;font-size:clamp(28px,4vw,40px);line-height:1}
+.fig span{font-size:14px;color:var(--mute)}
+.bar{height:14px;border-radius:7px;background:var(--soft);overflow:hidden;margin:6px 0 18px}
+.bar i{display:block;height:100%;background:var(--or)}
+svg{display:block;width:100%}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.checks li{display:flex;gap:10px;align-items:flex-start}
+.checks i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-top:2px}
+.checks li.ok i{background:var(--acc);border-color:var(--acc)}
+.rpe{display:grid;gap:10px}
+.rpe div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+select,input[type=text],input[type=password],input[type=date]{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px}
+dialog{border:0;border-radius:16px;padding:24px;max-width:min(560px,92vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog label{display:block;font-weight:600;margin:14px 0 4px}
+dialog input{width:100%}
+.sample{font-size:13px;margin-top:10px}
+footer{font-size:13px;color:var(--mute)}
+@media(max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}.day{min-height:0}}
+@media(max-width:420px){.board{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.it{transition:transform .15s}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Mijn trainingsplan</h1>
+    <div class="sub" id="phase">Crossfit 2× per week, lopen 2× per week, op weg naar 5 km in 33:00.</div>
+   </div>
+   <div class="btns">
+    <button id="refresh" class="pri">Herplannen en synchroniseren</button>
+    <button id="openSet">Instellingen</button>
+   </div>
+  </div>
+  <div class="board" id="board"></div>
+  <div class="status" id="status"></div>
+ </div>
+</header>
+
+<section class="band">
+ <div class="wrap grid2">
+  <div>
+   <h2>Check-in van vandaag</h2>
+   <form id="check">
+    <fieldset><legend>Vermoeidheid</legend><div class="scale" id="sc-fat"></div></fieldset>
+    <fieldset><legend>Spierpijn</legend><div class="scale" id="sc-sor"></div></fieldset>
+    <fieldset><legend>Motivatie</legend><div class="scale" id="sc-mot"></div><div class="hint">1 = heel laag, 5 = heel hoog. Bij vermoeidheid en spierpijn: 1 = niets, 5 = heel veel.</div></fieldset>
+    <fieldset><legend>Pijn (0–10)</legend><div class="scale" id="sc-pain"></div></fieldset>
+    <fieldset><legend>Waar?</legend>
+     <select id="painLoc"><option value="">—</option><option>enkel</option><option>kuit</option><option>scheen</option><option>knie</option><option>achillespees</option><option>heup</option><option>rug</option><option>andere</option></select>
+    </fieldset>
+    <button class="pri" type="submit" id="saveCheck">Check-in opslaan</button>
+    <div class="hint" id="checkMsg">Je check-in weegt het zwaarst: pijn vanaf 3/10 betekent vandaag niet lopen.</div>
+   </form>
+  </div>
+  <div>
+   <h2>Meldingen</h2>
+   <div class="alerts" id="alerts"></div>
+   <h3 style="margin-top:28px">Hoe zwaar was het? (RPE)</h3>
+   <p class="hint">Geef je recente trainingen een cijfer van 1 (heel licht) tot 10 (maximaal).</p>
+   <div class="rpe" id="rpe"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="background:var(--soft)">
+ <div class="wrap">
+  <h2 id="progTitle">Voortgang naar 33:00 op 5 km</h2>
+  <div class="figs" id="figs"></div>
+  <div class="bar"><i id="bar5" style="width:0"></i></div>
+  <div class="grid2">
+   <div><h3>Tempo per loop (min/km)</h3><svg id="chart" height="220" role="img" aria-label="Tempo per loop"></svg></div>
+   <div><h3>Klaar voor 10 km?</h3><ul class="checks" id="checks"></ul></div>
+  </div>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap">
+ Gegevens komen van intervals.icu (en via Garmin Connect van je Venu 4). De app plant tot het einde van volgende week; Garmin zet ongeveer 7 dagen vooruit op je horloge.
+ Je API-sleutel blijft alleen in deze browser bewaard.
+</div></footer>
+
+<dialog id="setDlg">
+ <form method="dialog" id="setForm">
+  <h2>Instellingen</h2>
+  <p class="hint">Je API-sleutel vind je in intervals.icu onder Settings → Developer Settings. Zet daar bij de Garmin-koppeling ook het uploaden van geplande workouts aan.</p>
+  <label for="key">intervals.icu API-sleutel</label>
+  <input type="password" id="key" autocomplete="off">
+  <label for="ath">Athlete-ID (0 = jezelf)</label>
+  <input type="text" id="ath" value="0">
+  <label for="start">Startdatum van het plan</label>
+  <input type="date" id="start">
+  <label for="cfWords">Herken crossfit aan deze woorden (komma's)</label>
+  <input type="text" id="cfWords" value="groepsles, crossfit, flock">
+  <div class="btns" style="margin-top:20px">
+   <button class="pri" value="save" id="setSave">Opslaan</button>
+   <button value="cancel" id="setCancel">Annuleren</button>
+  </div>
+ </form>
+</dialog>
+
+<script id="engine">
+const TP = (() => {
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
+const add = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const dow = s => (parse(s).getDay() + 6) % 7;
+const monday = s => add(s, -dow(s));
+const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const DAYS = ['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'];
+
+// Opbouw in "niveaus" (= weken). Opschalen naar een volgend niveau gebeurt pas na goedkeuring.
+const LEVELS = [
+  { ph: 'Basis', easy: 25, long: 30, q: null },
+  { ph: 'Basis', easy: 27, long: 33, q: null },
+  { ph: 'Basis', easy: 30, long: 36, q: null },
+  { ph: 'Test', easy: 30, long: 33, q: { k: 'test' } },
+  { ph: 'Opbouw', easy: 30, long: 38, q: { k: 'int', n: 6, on: 1, off: 1.5 } },
+  { ph: 'Opbouw', easy: 32, long: 40, q: { k: 'tempo', n: 2, on: 6, off: 2 } },
+  { ph: 'Opbouw', easy: 32, long: 42, q: { k: 'int', n: 6, on: 2, off: 2 } },
+  { ph: 'Herstelweek', easy: 30, long: 35, q: { k: 'int', n: 6, on: 1, off: 2 } },
+  { ph: 'Opbouw', easy: 32, long: 44, q: { k: 'tempo', n: 2, on: 8, off: 2 } },
+  { ph: 'Opbouw', easy: 35, long: 46, q: { k: 'int', n: 5, on: 3, off: 2 } },
+  { ph: 'Opbouw', easy: 35, long: 48, q: { k: 'tempo', n: 3, on: 8, off: 2 } },
+  { ph: 'Herstelweek', easy: 30, long: 38, q: { k: 'int', n: 6, on: 1, off: 2 } },
+  { ph: 'Opbouw', easy: 35, long: 50, q: { k: 'int', n: 4, on: 4, off: 2 } },
+  { ph: 'Test', easy: 30, long: 40, q: { k: 'test' } },
+];
+const lvl = i => LEVELS[Math.max(0, Math.min(i, LEVELS.length - 1))];
+
+const fm = m => m % 1 ? `${Math.round(m * 60)}s` : `${m}m`;
+const WU = '- Opwarmen wandelen of rustig joggen 5m Z1 HR\n- Loopscholing enkelcirkels kuitheffen skips 4m Z1 HR';
+const CD = '- Uitwandelen 3m Z1 HR';
+
+function qDesc(L) {
+  const q = L.q; if (!q) return 'rustige loop';
+  if (q.k === 'test') return '5 km-test';
+  const on = q.on % 1 ? `${q.on * 60} s` : `${q.on} min`;
+  return `${q.n}× ${on} ${q.k === 'int' ? 'snel (zone 4)' : 'tempo (zone 3)'}`;
+}
+
+// Bouwt naam, duur en intervals.icu-workouttekst voor één sessie.
+function workout(it, L) {
+  const s = it.scale || 1;
+  if (it.kind === 'easy' || it.kind === 'long') {
+    const min = Math.round((it.kind === 'long' ? L.long : L.easy) * s);
+    const note = L.ph === 'Basis' ? 'Rustig op hartslag. Wandelpauzes mogen: wandel als je boven zone 2 komt.' : 'Rustig op hartslag, je moet kunnen praten.';
+    return { name: `${it.kind === 'long' ? 'Duurloop' : 'Rustige loop'} ${min} min`, min: min + 12, type: 'Run',
+      text: `${note}\n\n${WU}\n- ${it.kind === 'long' ? 'Duurloop' : 'Rustig lopen'} ${min}m Z2 HR\n${CD}` };
+  }
+  if (it.kind === 'test') {
+    return { name: '5 km-test', min: 66, type: 'Run',
+      text: 'Loop 5 km zo snel als je gelijkmatig volhoudt (loopband mag). Je gemiddelde hartslag van de laatste 20 min is ongeveer je drempelhartslag (LTHR): zet die daarna in intervals.icu bij je hartslagzones.\n\n' +
+        `${WU}\n- Inlopen 10m Z2 HR\n- Wandelen 2m Z1 HR\n- Tijdrit 5km Z4 HR\n- Uitlopen 8m Z1 HR` };
+  }
+  if (it.kind === 'q') {
+    const q = L.q, z = q.k === 'int' ? 'Z4' : 'Z3';
+    const min = Math.round(9 + 8 + q.n * (q.on + q.off) + 5);
+    return { name: `Kwaliteit: ${qDesc(L)}`, min, type: 'Run',
+      text: `Kwaliteitsloop, ideaal op de loopband. Snelle stukken op hartslag (${z}); stop als je enkel opspeelt.\n\n${WU}\n- Inlopen 8m Z2 HR\n\n${q.n}x\n- Snel ${fm(q.on)} ${z} HR\n- Herstel ${fm(q.off)} Z1 HR\n\n- Uitlopen 5m Z1 HR` };
+  }
+  if (it.kind === 'row') return { name: 'Roeien rustig 25 min', min: 25, type: 'Rowing', text: 'Vervangt de loop: geen impact op je enkel en benen.\n\n- Inroeien 5m Z1 HR\n- Roeien rustig 17m Z2 HR\n- Uitroeien 3m Z1 HR' };
+  if (it.kind === 'ankle') return { name: 'Enkel- en kuitroutine 10 min', min: 10, note: true,
+    text: '3×15 excentrisch kuitheffen op een trede (langzaam zakken)\n3×30 s op één been staan (ogen dicht als dat lukt)\n2×15 enkel met weerstandsband: naar binnen, naar buiten, omhoog\n2×10 enkelcirkels per richting' };
+  if (it.kind === 'rest') return { name: 'Rustdag', min: 0, note: true, text: it.reason || 'Rust is ook training.' };
+  if (it.kind === 'cf') return { name: it.name || 'Crossfit The Flock', min: 60 };
+  if (it.kind === 'off') return { name: 'Niet vrij', min: 0 };
+  return { name: it.kind, min: 0 };
+}
+
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+const sd = a => { const m = mean(a); return Math.sqrt(mean(a.map(x => (x - m) ** 2))); };
+
+// Objectieve signalen uit intervals.icu-wellness (HRV, rusthartslag, slaap, vorm).
+function flags(well, today) {
+  const w0 = well.find(w => w.id === today); if (!w0) return [];
+  const base = well.filter(w => w.id < today && w.id >= add(today, -28));
+  const f = [];
+  const hv = base.map(w => w.hrv).filter(Boolean);
+  if (w0.hrv && hv.length >= 7) { const m = mean(hv), s = Math.max(sd(hv), m * 0.05); if (w0.hrv < m - s) f.push(`HRV ${Math.round(w0.hrv)} ligt onder je normaal (${Math.round(m)})`); }
+  const rh = base.map(w => w.restingHR).filter(Boolean);
+  if (w0.restingHR && rh.length >= 7) { const m = mean(rh); if (w0.restingHR >= m + 5) f.push(`rusthartslag ${w0.restingHR} ligt hoog (normaal ${Math.round(m)})`); }
+  if ((w0.sleepScore && w0.sleepScore < 60) || (w0.sleepSecs && w0.sleepSecs < 6 * 3600)) f.push('korte of slechte nacht');
+  if (w0.ctl != null && w0.atl != null && w0.ctl - w0.atl < -25) f.push(`hoge vermoeidheid in je trainingsbelasting (vorm ${Math.round(w0.ctl - w0.atl)})`);
+  return f;
+}
+
+// Check-in staat in het commentaar van de wellness-dag: "[tp] pijn=4 plek=enkel verm=3 spier=2 motiv=4"
+function parseCheck(comments) {
+  const m = /\[tp\]([^\n]*)/.exec(comments || ''); if (!m) return null;
+  const o = {}; for (const [, k, v] of m[1].matchAll(/(\w+)=([^\s]+)/g)) o[k] = v;
+  return { pain: +o.pijn || 0, loc: o.plek || '', fatigue: +o.verm || 0, soreness: +o.spier || 0, motivation: +o.motiv || 0 };
+}
+function checkLine(c) { return `[tp] pijn=${c.pain} plek=${c.loc || '-'} verm=${c.fatigue} spier=${c.soreness} motiv=${c.motivation}`; }
+
+const RUNS = ['easy', 'long', 'q', 'test'];
+
+/*
+ o = { today, level, cf:[datums], runs:[{date,min}], check:{...}|null, painYesterday:number|null, flags:[...], horizon }
+ Plant de komende dagen rond de crossfitlessen en past vandaag aan op basis van check-in en signalen.
+*/
+function plan(o) {
+  const H = o.horizon || 7, cf = new Set(o.cf || []), off = new Set(o.off || []), L = lvl(o.level), runs = o.runs || [];
+  const days = [], byDate = {}, warn = [], info = [];
+  // Intern altijd volle weken plannen (tot en met zondag), zodat de laatste week niet afgekapt wordt.
+  const full = diff(o.today, add(monday(add(o.today, H - 1)), 6)) + 1;
+  for (let i = 0; i < full; i++) { const d = add(o.today, i); const x = { date: d, dow: dow(d), items: [], why: [] }; days.push(x); byDate[d] = x; }
+  for (const d of days) { if (cf.has(d.date)) d.items.push({ kind: 'cf' }); if (off.has(d.date)) d.items.push({ kind: 'off' }); }
+  const ranToday = runs.some(r => r.date === o.today);
+  if (ranToday) byDate[o.today].items.push({ kind: 'done' });
+  const runDates = new Set(runs.map(r => r.date));
+  const isCf = d => cf.has(d);
+  const adjRun = d => runDates.has(add(d, -1)) || runDates.has(add(d, 1));
+  const cfAdj = d => isCf(add(d, -1)) || isCf(add(d, 1));
+  const PREF = [1, 3, 0, 4, 2, 5, 6]; // di, do, ma, vr, wo, za, zo
+
+  for (const m of [...new Set(days.map(d => monday(d.date)))]) {
+    const wdays = [...Array(7)].map((_, i) => add(m, i));
+    const plannable = wdays.filter(d => byDate[d] && !(d === o.today && ranToday));
+    const avail = d => plannable.includes(d) && !isCf(d) && !off.has(d) && !runDates.has(d);
+    const done = runs.filter(r => r.date >= m && r.date <= add(m, 6) && r.date <= o.today);
+    const longDone = done.some(r => r.min >= 0.8 * L.long);
+    let need = Math.max(0, 2 - done.length);
+    const put = (d, kind, why) => { byDate[d].items.push({ kind }); runDates.add(d); if (why) byDate[d].why.push(why); };
+    let longDate = done.find(r => r.min >= 0.8 * L.long)?.date || null;
+
+    if (need > 0 && !longDone) {
+      const weekend = [6, 5].map(i => wdays[i]).filter(avail);
+      const rest = wdays.filter(avail).reverse();
+      const c = weekend.find(d => !adjRun(d)) || weekend[0] || rest.find(d => !adjRun(d));
+      if (c) { put(c, 'long', weekend.includes(c) ? null : 'Geen vrije weekendochtend: duurloop verschoven.'); longDate = c; need--; }
+    }
+    if (need > 0) {
+      const order = PREF.map(i => wdays[i]).filter(d => avail(d) && !adjRun(d));
+      // Kwaliteit nooit de dag ná crossfit; de dag ervóór alleen als er geen betere dag is.
+      const qOk = order.filter(d => !isCf(add(d, -1)));
+      qOk.sort((a, b) => isCf(add(a, 1)) - isCf(add(b, 1)));
+      if (L.q && qOk.length) put(qOk[0], L.q.k === 'test' ? 'test' : 'q', isCf(add(qOk[0], 1)) ? 'Morgen crossfit: hou het laatste herhalingsblok rustiger als je benen zwaar zijn.' : null);
+      else if (order.length) {
+        const pick = order.find(d => !cfAdj(d)) || order[0];
+        put(pick, 'easy', L.q ? 'Geen dag zonder crossfit ervoor of erna: deze week een rustige loop i.p.v. kwaliteit.' : null);
+      } else if (plannable.length) info.push(`Week van ${m}: geen geschikte dag meer voor een extra loop, die laten we vallen.`);
+    }
+    // Enkelroutine: 2–3× per week op dagen zonder loop en zonder crossfit.
+    const target = plannable.length >= 5 ? 3 : plannable.length >= 3 ? 2 : plannable.length ? 1 : 0;
+    const chosen = [];
+    for (const d of plannable) {
+      if (chosen.length >= target) break;
+      if (isCf(d) || off.has(d) || byDate[d].items.some(i => RUNS.includes(i.kind) || i.kind === 'done')) continue;
+      if (chosen.some(c => Math.abs(diff(c, d)) < 2)) continue;
+      chosen.push(d);
+    }
+    for (const d of plannable) {
+      if (chosen.length >= target) break;
+      if (!chosen.includes(d) && byDate[d].items.some(i => i.kind === 'easy')) chosen.push(d);
+    }
+    for (const d of chosen) byDate[d].items.push({ kind: 'ankle' });
+  }
+
+  // Aanpassen van vandaag (en morgen bij pijn). Afschalen gebeurt automatisch.
+  const t = byDate[o.today], c = o.check, fl = o.flags || [];
+  const runIt = t.items.find(i => RUNS.includes(i.kind));
+  const tomorrow = byDate[add(o.today, 1)];
+  if (c && c.pain >= 3) {
+    const loc = c.loc && c.loc !== '-' ? ` (${c.loc})` : '';
+    if (runIt) {
+      if (c.fatigue >= 4) Object.assign(runIt, { kind: 'rest', reason: `Pijn ${c.pain}/10${loc} en moe: rust.` });
+      else runIt.kind = 'row';
+      t.why.push(`Pijn ${c.pain}/10${loc}: vandaag niet lopen.`);
+    }
+    t.items = t.items.filter(i => i.kind !== 'ankle');
+    if (tomorrow) for (const i of tomorrow.items) if (i.kind === 'q' || i.kind === 'test') { i.kind = 'easy'; tomorrow.why.push('Gisteren pijn gemeld: kwaliteit wordt een rustige loop.'); }
+    if (o.painYesterday >= 3) warn.push(`Twee dagen na elkaar pijn${loc}. Laat dit bekijken door een kinesist voor je weer loopt.`);
+  } else if (c && (c.fatigue >= 4 || c.soreness >= 4)) {
+    if (runIt) {
+      if (c.fatigue >= 5 || (c.fatigue >= 4 && c.soreness >= 4)) { Object.assign(runIt, { kind: 'rest', reason: 'Moe en stijf: rust vandaag.' }); t.why.push('Je check-in zegt moe én spierpijn: rustdag.'); }
+      else if (runIt.kind === 'q' || runIt.kind === 'test') { runIt.kind = 'easy'; runIt.scale = 0.8; t.why.push('Je voelt je moe of stijf: kwaliteit wordt een korte rustige loop.'); }
+      else { runIt.scale = 0.75; t.why.push('Je voelt je moe of stijf: loop ingekort.'); }
+    }
+  } else if (fl.length >= 2 && runIt) {
+    if (runIt.kind === 'q' || runIt.kind === 'test') runIt.kind = 'easy';
+    if (fl.length >= 3) runIt.scale = 0.75;
+    t.why.push(`Rustiger omdat: ${fl.join(', ')}.`);
+  } else if (!c && o.painYesterday >= 3 && runIt) {
+    if (runIt.kind === 'q' || runIt.kind === 'test') runIt.kind = 'easy';
+    t.why.push('Gisteren pijn gemeld: voorzichtig. Doe je check-in.');
+  }
+  if (c && fl.length && fl.length < 2 && runIt && !t.why.length) t.why.push(`Let op: ${fl.join(', ')}.`);
+  for (const d of [t, tomorrow]) if (d && !d.items.some(i => i.kind === 'q' || i.kind === 'test')) d.why = d.why.filter(w => !w.startsWith('Morgen crossfit'));
+  return { days: days.slice(0, H), L, warn, info };
+}
+
+function timeFor(d) { const w = dow(d); return w >= 5 ? '09:30:00' : w === 0 ? '12:00:00' : '18:30:00'; }
+
+// Zet het plan om naar intervals.icu-events (alleen eigen items, crossfit blijft van de agenda komen).
+function toEvents(res) {
+  const out = [];
+  for (const d of res.days) for (const it of d.items) {
+    if (it.kind === 'cf' || it.kind === 'done' || it.kind === 'off') continue;
+    const w = workout(it, res.L);
+    out.push({
+      external_id: `tp-${d.date}-${['ankle', 'rest'].includes(it.kind) ? it.kind : 'sessie'}`,
+      category: w.note ? 'NOTE' : 'WORKOUT', type: w.type, name: w.name, description: w.text,
+      start_date_local: `${d.date}T${w.note ? '00:00:00' : timeFor(d.date)}`,
+      ...(w.note ? {} : { moving_time: w.min * 60 }),
+    });
+  }
+  return out;
+}
+
+return { LEVELS, lvl, qDesc, workout, flags, parseCheck, checkLine, plan, toEvents, add, monday, dow, diff, ymd, DAYS };
+})();
+if (typeof module !== 'undefined') module.exports = TP;
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => TP.ymd(new Date());
+const LS = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const SS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let cfg = { key: LS('tp.key') || '', ath: LS('tp.ath') || '0', cfWords: LS('tp.cfWords') || 'groepsles, crossfit, flock' };
+let state = null, data = null, result = null, demo = false;
+const status = m => { $('status').textContent = m; };
+
+async function api(path, method = 'GET', body) {
+  const r = await fetch('https://intervals.icu/api/v1' + path, {
+    method, headers: { Authorization: 'Basic ' + btoa('API_KEY:' + cfg.key), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error(`intervals.icu antwoordde ${r.status} op ${method} ${path.split('?')[0]}`);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+const A = () => `/athlete/${encodeURIComponent(cfg.ath || '0')}`;
+
+// ---------- gegevens ophalen ----------
+const isCfName = n => cfg.cfWords.split(',').map(s => s.trim().toLowerCase()).filter(Boolean).some(w => (n || '').toLowerCase().includes(w));
+const RUNTYPES = ['Run', 'VirtualRun', 'TrailRun', 'TreadmillRun'];
+
+function shape(events, acts, well) {
+  const t = today();
+  const stEv = events.find(e => e.external_id === 'tp-state');
+  let st = null; try { st = stEv ? JSON.parse(stEv.description) : null; } catch {}
+  if (!st) { try { st = JSON.parse(LS('tp.state')); } catch {} }
+  // Lessen van de iPhone-opdracht heten tp-cfs-… en dragen "sync=<tijdstip>" in hun beschrijving.
+  // Een les die bij de laatste synchronisatie niet meer meekwam (binnen de 14 dagen die de opdracht bekijkt), is geannuleerd.
+  const cfs = events.filter(e => (e.external_id || '').startsWith('tp-cfs-'));
+  const stamp = e => (/sync=(\S+)/.exec(e.description || '') || [])[1] || '';
+  const latest = cfs.reduce((m, e) => stamp(e) > m ? stamp(e) : m, '');
+  const from = latest.slice(0, 10), till = from && TP.add(from, 14);
+  const stale = cfs.filter(e => { if (e.external_id === 'tp-cfs-sync') return false; const d = e.start_date_local.slice(0, 10); return stamp(e) < latest && d >= from && d <= till; });
+  const cf = new Set(), off = new Set();
+  for (const e of events) {
+    const id = e.external_id || '';
+    if (stale.includes(e) || id === 'tp-cfs-sync') continue;
+    if (id.startsWith('tp-off-') || /niet vrij|niet beschikbaar/i.test(e.name || '')) { off.add(e.start_date_local.slice(0, 10)); continue; }
+    if (id.startsWith('tp-') && !id.startsWith('tp-cf')) continue;
+    if (id.startsWith('tp-cf') || isCfName(e.name)) cf.add(e.start_date_local.slice(0, 10));
+  }
+  for (const a of acts) if (/HIIT|HighIntensity|Crossfit|WeightTraining/i.test(a.type || '') || isCfName(a.name)) cf.add(a.start_date_local.slice(0, 10));
+  const runs = acts.filter(a => RUNTYPES.includes(a.type)).map(a => ({ id: a.id, date: a.start_date_local.slice(0, 10), min: (a.moving_time || 0) / 60, dist: a.distance || 0, hr: a.average_heartrate, rpe: a.icu_rpe, name: a.name }));
+  const checks = {}; for (const w of well) { const c = TP.parseCheck(w.comments); if (c) checks[w.id] = c; }
+  return { events, acts, well, st, cf: [...cf], off: [...off], runs, checks, t, stale, lastSync: latest };
+}
+
+async function fetchAll() {
+  const t = today();
+  const [events, acts, well] = await Promise.all([
+    api(`${A()}/events?oldest=${TP.add(t, -365)}&newest=${TP.add(t, 13)}`),
+    api(`${A()}/activities?oldest=${TP.add(t, -120)}&newest=${t}`),
+    api(`${A()}/wellness?oldest=${TP.add(t, -60)}&newest=${t}`),
+  ]);
+  return shape(events || [], acts || [], well || []);
+}
+
+function sampleData() {
+  const t = today(), m = TP.monday(t), a = n => TP.add(t, n);
+  const cf = [TP.add(m, 2), TP.add(m, 5), TP.add(m, 9), TP.add(m, 12)];
+  const runs = [-26, -23, -19, -16, -12, -9, -5, -2].map((n, i) => ({ id: 'x' + i, date: a(n), min: 30 + i, dist: 4100 + i * 150, hr: 152 - i, rpe: i < 7 ? 5 : null, name: 'Loop' }));
+  const well = [...Array(30)].map((_, i) => ({ id: a(i - 29), hrv: 48 + (i % 5), restingHR: 56 }));
+  return { events: [], acts: [], well, st: { start: TP.add(m, -21), level: 3, levelWeek: TP.add(m, -7) }, cf, runs, checks: {}, t };
+}
+
+// ---------- plannen ----------
+function compute() {
+  const t = data.t;
+  const c = data.checks[t] || null, cy = data.checks[TP.add(t, -1)];
+  // Plan tot en met zondag van volgende week, zodat het bord twee volle weken (ma–zo) toont.
+  const H = TP.diff(t, TP.add(TP.monday(t), 13)) + 1;
+  result = TP.plan({ today: t, horizon: H, level: state.level, cf: data.cf, off: data.off || [], runs: data.runs, check: c, painYesterday: cy ? cy.pain : null, flags: TP.flags(data.well, t) });
+}
+
+async function sync() {
+  if (demo) return;
+  const t = data.t, horizonEnd = result.days[result.days.length - 1].date;
+  const ranToday = data.runs.some(r => r.date === t);
+  const want = TP.toEvents(result).filter(e => !(ranToday && e.start_date_local.startsWith(t)));
+  const keep = new Set(want.map(e => e.external_id));
+  const mine = data.events.filter(e => (e.external_id || '').startsWith('tp-') && !/^tp-(cf|state|off)/.test(e.external_id));
+  const old = mine.filter(e => { const d = e.start_date_local.slice(0, 10); return d >= t && d <= horizonEnd && !keep.has(e.external_id) && !(ranToday && d === t); });
+  const same = (a, b) => a.name === b.name && (a.description || '') === b.description && a.start_date_local === b.start_date_local && (a.type || null) === (b.type || null) && a.category === b.category;
+  const changed = want.filter(w => { const e = mine.find(x => x.external_id === w.external_id); return !e || !same(e, w); });
+  old.push(...(data.stale || []));
+  if (old.length) await api(`${A()}/events/bulk-delete`, 'PUT', old.map(e => ({ id: e.id })));
+  if (changed.length) await api(`${A()}/events/bulk?upsert=true`, 'POST', changed);
+  return { added: changed.length, removed: old.length };
+}
+
+async function saveState() {
+  SS('tp.state', JSON.stringify(state));
+  if (demo) return;
+  await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-state', category: 'NOTE', name: 'Start trainingsplan (app)', start_date_local: state.start + 'T00:00:00', description: JSON.stringify(state) }]);
+}
+
+async function run(doSync = true) {
+  if (!cfg.key) { demo = true; data = sampleData(); state = data.st; compute(); render(); status('Voorbeeldweek met verzonnen gegevens. Vul je API-sleutel in bij Instellingen om je eigen plan te maken.'); return; }
+  demo = false;
+  try {
+    status('Gegevens ophalen uit intervals.icu…');
+    data = await fetchAll();
+    state = data.st;
+    if (!state) { state = { start: TP.monday(data.t), level: 0, levelWeek: TP.monday(data.t) }; openSettings(); }
+    compute(); render();
+    if (doSync) { status('Plan synchroniseren…'); const s = await sync(); status(`Bijgewerkt om ${new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}: ${s.added} sessie(s) aangepast, ${s.removed} verwijderd. Je horloge krijgt ze via Garmin Connect.`); }
+  } catch (e) { status('Mislukt: ' + e.message + '. Klopt je API-sleutel?'); }
+}
+
+// ---------- tekenen ----------
+const KLABEL = { cf: 'Crossfit', easy: 'Rustige loop', long: 'Duurloop', q: 'Kwaliteit', test: '5 km-test', row: 'Roeien', rest: 'Rust', ankle: 'Enkelroutine', done: 'Loop gedaan', off: 'Niet vrij' };
+function render() {
+  const L = result.L, t = data.t;
+  const wk = TP.diff(TP.monday(state.start), TP.monday(t)) / 7 + 1;
+  $('phase').textContent = `Week ${Math.max(1, wk)} · niveau ${state.level + 1} van ${TP.LEVELS.length} (${L.ph}) · duurloop ${L.long} min · kwaliteit: ${TP.qDesc(L)}`;
+  const mon = TP.monday(t), planned = Object.fromEntries(result.days.map(d => [d.date, d]));
+  const all = [...Array(14)].map((_, i) => {
+    const date = TP.add(mon, i);
+    if (planned[date]) return planned[date];
+    // Voorbije dagen van deze week: wat er echt gebeurd is.
+    const items = [];
+    if (data.cf.includes(date)) items.push({ kind: 'cf' });
+    for (const r of data.runs.filter(r => r.date === date)) items.push({ kind: 'done', min: Math.round(r.min) });
+    return { date, dow: TP.dow(date), items, why: [], past: true };
+  });
+  $('board').innerHTML = all.map((d, i) => {
+    const head = i % 7 ? '' : `<h3 class="wk">${i ? 'Volgende week' : 'Deze week'} · ${esc(TP.add(mon, i).slice(8, 10) + '/' + TP.add(mon, i).slice(5, 7))} – ${esc(TP.add(mon, i + 6).slice(8, 10) + '/' + TP.add(mon, i + 6).slice(5, 7))}</h3>`;
+    if (d.past) {
+      const items = d.items.length ? d.items.map(it => `<div class="it k-${it.kind === 'cf' ? 'cf' : 'done'}"><b>${it.kind === 'cf' ? 'Crossfit' : 'Loop gedaan'}</b><span>${it.kind === 'cf' ? 'groepsles' : esc(it.min + ' min')}</span></div>`).join('') : '<div class="it k-rest"><b>Rust</b></div>';
+      return `${head}<div class="day past"><div class="dh">${esc(TP.DAYS[d.dow])} <small>${esc(d.date.slice(8, 10) + '/' + d.date.slice(5, 7))}</small></div>${items}</div>`;
+    }
+    const items = d.items.length ? d.items.map(it => {
+      const w = TP.workout(it, L);
+      const sub = it.kind === 'off' ? 'geen training gepland' : it.kind === 'cf' ? 'groepsles 1 u' : it.kind === 'done' ? 'zie intervals.icu' : it.kind === 'ankle' ? '10 min, thuis' : it.kind === 'rest' ? '' : `${w.min} min · ${TP.dow(d.date) >= 5 ? 'voormiddag' : TP.dow(d.date) === 0 ? 'overdag' : 'avond'}`;
+      return `<div class="it k-${it.kind}"><b>${esc(it.kind === 'cf' ? 'Crossfit' : it.kind === 'done' ? KLABEL.done : w.name)}</b><span>${esc(sub)}</span></div>`;
+    }).join('') : '<div class="it k-rest"><b>Rust</b></div>';
+    const date = TP.add(d.date, 0).slice(8, 10) + '/' + d.date.slice(5, 7);
+    const hasCf = d.items.some(i => i.kind === 'cf');
+    const manual = data.events.some(e => e.external_id === 'tp-cf-' + d.date);
+    const isOff = (data.off || []).includes(d.date);
+    const btn = (!hasCf ? `<button class="addcf" data-cf="${d.date}">+ crossfit</button>` : manual ? `<button class="addcf" data-cfdel="${d.date}">crossfit weg</button>` : '') +
+      (isOff ? `<button class="addcf" data-offdel="${d.date}">toch vrij</button>` : hasCf ? '' : `<button class="addcf" data-off="${d.date}">niet vrij</button>`);
+    return `${head}<div class="day${d.date === t ? ' today' : ''}"><div class="dh">${esc(TP.DAYS[d.dow])} <small>${esc(date)}</small></div>${items}<div class="why">${d.why.map(esc).join('<br>')}</div>${btn}</div>`;
+  }).join('');
+  renderAlerts(); renderCheck(); renderRpe(); renderProgress();
+}
+
+function renderAlerts() {
+  const t = data.t, out = [];
+  for (const w of result.warn) out.push(`<div class="alert warn">${esc(w)}</div>`);
+  for (const w of result.info) out.push(`<div class="alert">${esc(w)}</div>`);
+  const cur = TP.monday(t);
+  if (state.levelWeek < cur && state.level < TP.LEVELS.length - 1) {
+    const prev = TP.add(cur, -7);
+    const n = data.runs.filter(r => r.date >= prev && r.date < cur).length;
+    const pain = Object.entries(data.checks).some(([d, c]) => d >= prev && d < cur && c.pain >= 3);
+    const ok = n >= 2 && !pain, N = TP.lvl(state.level + 1);
+    out.push(`<div class="alert prop"><b>Voorstel voor deze week</b><br>Vorige week: ${n} loop${n === 1 ? '' : 'en'}${pain ? ', met pijn gemeld' : ', geen pijn'}. ${ok ? 'Je bent klaar voor het volgende niveau' : 'Ik raad aan om nog een week op dit niveau te blijven'}: niveau ${state.level + 2} (${esc(N.ph)}) = duurloop ${N.long} min en ${esc(TP.qDesc(N))}.
+      <div class="btns"><button class="${ok ? 'pri' : ''}" id="up">Opschalen</button><button class="${ok ? '' : 'pri'}" id="stay">Nog een week dit niveau</button></div></div>`);
+  }
+  if (!demo) {
+    const ls = data.lastSync;
+    if (!ls) out.push('<div class="alert">Je iPhone heeft nog geen groepslessen doorgestuurd. Tot dan: lessen toevoegen met + crossfit.</div>');
+    else if (ls.slice(0, 10) < TP.add(t, -2)) out.push(`<div class="alert warn">Je iPhone stuurde je groepslessen het laatst door op ${esc(ls.replace('T', ' om '))}. Kijk de automatisering na.</div>`);
+  }
+  if (!out.length) out.push('<div class="alert">Alles in orde. Aanpassingen verschijnen hier en op de dag zelf, met de reden erbij.</div>');
+  $('alerts').innerHTML = out.join('');
+  $('up')?.addEventListener('click', () => changeLevel(1));
+  $('stay')?.addEventListener('click', () => changeLevel(0));
+}
+
+async function changeLevel(step) {
+  state.level = Math.min(state.level + step, TP.LEVELS.length - 1);
+  state.levelWeek = TP.monday(data.t);
+  try { await saveState(); } catch (e) { status('Opslaan mislukt: ' + e.message); }
+  compute(); render(); if (!demo) run(true);
+}
+
+const SCALES = { 'sc-fat': ['fatigue', 1, 5], 'sc-sor': ['soreness', 1, 5], 'sc-mot': ['motivation', 1, 5], 'sc-pain': ['pain', 0, 10] };
+function buildScales() {
+  for (const [id, [k, a, b]] of Object.entries(SCALES))
+    $(id).innerHTML = [...Array(b - a + 1)].map((_, i) => `<label><input type="radio" name="${k}" id="${k}-${a + i}" value="${a + i}"><span>${a + i}</span></label>`).join('');
+}
+function renderCheck() {
+  const c = data.checks[data.t];
+  if (!c) return;
+  for (const k of ['fatigue', 'soreness', 'motivation', 'pain']) { const e = $(`${k}-${c[k]}`); if (e) e.checked = true; }
+  $('painLoc').value = c.loc && c.loc !== '-' ? c.loc : '';
+  $('checkMsg').textContent = 'Check-in van vandaag is opgeslagen. Je kunt hem aanpassen.';
+}
+
+async function saveCheck(ev) {
+  ev.preventDefault();
+  const v = k => +(document.querySelector(`input[name=${k}]:checked`)?.value ?? NaN);
+  const c = { fatigue: v('fatigue'), soreness: v('soreness'), motivation: v('motivation'), pain: v('pain'), loc: $('painLoc').value || '-' };
+  if (Object.values(c).some(x => Number.isNaN(x))) { $('checkMsg').textContent = 'Kies bij elke vraag een waarde.'; return; }
+  const t = data.t;
+  data.checks[t] = c;
+  compute(); render();
+  if (demo) { $('checkMsg').textContent = 'Voorbeeld: het plan is aangepast, maar niets opgeslagen.'; return; }
+  try {
+    const w = data.well.find(x => x.id === t) || {};
+    const rest = (w.comments || '').split('\n').filter(l => !l.startsWith('[tp]')).join('\n').trim();
+    const map = x => [1, 1, 2, 3, 4][x - 1];
+    await api(`${A()}/wellness/${t}`, 'PUT', { id: t, comments: (rest ? rest + '\n' : '') + TP.checkLine(c), fatigue: map(c.fatigue), soreness: map(c.soreness) });
+    $('checkMsg').textContent = 'Opgeslagen in intervals.icu. Het plan is aangepast.';
+    await run(true);
+  } catch (e) { $('checkMsg').textContent = 'Opslaan mislukt: ' + e.message; }
+}
+
+function renderRpe() {
+  const from = TP.add(data.t, -7);
+  const list = data.demo ? [] : (data.acts.length ? data.acts : []).filter(a => a.start_date_local.slice(0, 10) >= from && !a.icu_rpe);
+  $('rpe').innerHTML = list.length ? list.map(a => `<div><span>${esc(a.start_date_local.slice(8, 10) + '/' + a.start_date_local.slice(5, 7))} · ${esc(a.name)}</span>
+    <select data-act="${esc(a.id)}" aria-label="RPE voor ${esc(a.name)}"><option value="">RPE…</option>${[...Array(10)].map((_, i) => `<option>${i + 1}</option>`).join('')}</select></div>`).join('')
+    : '<p class="hint">Geen trainingen zonder RPE van de afgelopen week.</p>';
+}
+
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+function best5k() {
+  const c = data.runs.filter(r => r.dist >= 4900 && r.dist <= 5600 && r.date >= TP.add(data.t, -60));
+  return c.length ? Math.min(...c.map(r => r.min * 60 * 5000 / r.dist)) : null;
+}
+function renderProgress() {
+  const b = best5k(), cur = b ?? 37 * 60, start = 37 * 60, goal = 33 * 60;
+  const pct = Math.max(0, Math.min(100, (start - cur) / (start - goal) * 100));
+  const last28 = data.runs.filter(r => r.date >= TP.add(data.t, -27));
+  $('figs').innerHTML = [
+    [b ? mmss(b) : '37:00', b ? 'beste 5 km (60 dagen)' : 'startpunt 5 km'],
+    ['33:00', 'doel 5 km'],
+    [String(last28.length), 'lopen in 4 weken'],
+  ].map(([v, l]) => `<div class="fig"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  $('bar5').style.width = pct + '%';
+  draw();
+  const pain21 = Object.entries(data.checks).some(([d, c]) => d >= TP.add(data.t, -20) && c.pain >= 3);
+  const weeksOk = [0, 1, 2].every(i => { const m = TP.add(TP.monday(data.t), -7 * (i + 1)); return data.runs.filter(r => r.date >= m && r.date < TP.add(m, 7)).length >= 2; });
+  const long40 = data.runs.some(r => r.date >= TP.add(data.t, -20) && r.min >= 40 && (r.rpe ?? 99) <= 5);
+  $('checks').innerHTML = [
+    [b != null && b <= goal, '5 km onder 33:00 gelopen'],
+    [weeksOk && !pain21, '3 weken 2× per week gelopen zonder pijn'],
+    [long40, 'duurloop van 40 min die makkelijk voelde (RPE ≤ 5)'],
+  ].map(([ok, l]) => `<li class="${ok ? 'ok' : ''}"><i></i><span>${esc(l)}</span></li>`).join('') +
+    (b != null && b <= goal && weeksOk && !pain21 && long40 ? '<li class="ok"><i></i><b>Klaar om te beginnen aan 10 km!</b></li>' : '');
+}
+
+const chart = $('chart');
+function draw() {
+  if (!data) return;
+  const W = chart.clientWidth || 600, H = 220, P = { l: 44, r: 10, t: 10, b: 26 };
+  const pts = data.runs.filter(r => r.dist >= 2000 && r.date >= TP.add(data.t, -90)).map(r => ({ d: TP.diff(TP.add(data.t, -90), r.date), p: r.min * 60 / (r.dist / 1000) }));
+  const goal = 33 * 60 / 5, lo = Math.min(goal - 20, ...pts.map(p => p.p)), hi = Math.max(8.5 * 60, ...pts.map(p => p.p));
+  const x = d => P.l + d / 90 * (W - P.l - P.r), y = p => P.t + (p - lo) / (hi - lo) * (H - P.t - P.b);
+  const ticks = [lo, (lo + hi) / 2, hi].map(v => `<text x="4" y="${y(v) + 4}" font-size="12" fill="currentColor" opacity=".7">${mmss(v)}</text>`).join('');
+  chart.innerHTML = `${ticks}<line x1="${P.l}" x2="${W - P.r}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--or)" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="${W - P.r}" y="${y(goal) - 6}" text-anchor="end" font-size="13" fill="var(--or)">doel 6:36/km</text>
+    ${pts.map(p => `<circle cx="${x(p.d)}" cy="${y(p.p)}" r="5" fill="var(--run)"/>`).join('')}
+    <text x="${P.l}" y="${H - 6}" font-size="12" fill="currentColor" opacity=".7">90 dagen geleden</text><text x="${W - P.r}" y="${H - 6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">vandaag</text>
+    ${pts.length ? '' : `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="14" fill="currentColor">Nog geen loopjes van 2 km of meer</text>`}`;
+}
+const ro = new ResizeObserver(draw); ro.observe(chart);
+
+// ---------- instellingen ----------
+function openSettings() {
+  $('key').value = cfg.key; $('ath').value = cfg.ath; $('cfWords').value = cfg.cfWords;
+  $('start').value = state?.start || TP.monday(today());
+  $('setDlg').showModal();
+}
+$('setForm').addEventListener('submit', async ev => {
+  if (ev.submitter?.value !== 'save') return;
+  cfg = { key: $('key').value.trim(), ath: $('ath').value.trim() || '0', cfWords: $('cfWords').value };
+  SS('tp.key', cfg.key); SS('tp.ath', cfg.ath); SS('tp.cfWords', cfg.cfWords);
+  const start = $('start').value || TP.monday(today());
+  if (cfg.key) {
+    try {
+      demo = false;
+      const d = await fetchAll(); data = d;
+      state = d.st || { start, level: 0, levelWeek: TP.monday(start) };
+      state.start = start; await saveState();
+      await run(true);
+    } catch (e) { status('Mislukt: ' + e.message + '. Klopt je API-sleutel?'); }
+  } else run(false);
+});
+
+// ---------- knoppen ----------
+$('openSet').addEventListener('click', openSettings);
+$('refresh').addEventListener('click', () => run(true));
+$('check').addEventListener('submit', saveCheck);
+$('board').addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const { cf, cfdel, off, offdel } = b.dataset, d = cf || cfdel || off || offdel;
+  if (!d) return;
+  if (demo) {
+    if (cf) data.cf.push(d); if (cfdel) data.cf = data.cf.filter(x => x !== d);
+    data.off = data.off || []; if (off) data.off.push(d); if (offdel) data.off = data.off.filter(x => x !== d);
+    compute(); render(); return;
+  }
+  try {
+    b.disabled = true;
+    if (off) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-off-' + d, category: 'NOTE', name: 'Niet vrij', start_date_local: d + 'T00:00:00', description: 'Geen training plannen (trainingsplan-app).' }]);
+    else if (offdel) { const ids = data.events.filter(x => x.external_id === 'tp-off-' + d || (x.start_date_local.startsWith(d) && /niet vrij|niet beschikbaar/i.test(x.name || ''))).map(x => ({ id: x.id })); if (ids.length) await api(`${A()}/events/bulk-delete`, 'PUT', ids); }
+    else if (cf) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-cf-' + d, category: 'NOTE', name: 'Crossfit The Flock', start_date_local: d + 'T00:00:00', description: 'Manueel toegevoegd in de trainingsplan-app.' }]);
+    else { const e = data.events.find(x => x.external_id === 'tp-cf-' + d); if (e) await api(`${A()}/events/bulk-delete`, 'PUT', [{ id: e.id }]); }
+    await run(true);
+  } catch (e) { status('Mislukt: ' + e.message); b.disabled = false; }
+});
+$('rpe').addEventListener('change', async ev => {
+  const s = ev.target.closest('select[data-act]'); if (!s || !s.value) return;
+  try { await api(`/activity/${encodeURIComponent(s.dataset.act)}`, 'PUT', { icu_rpe: +s.value }); s.closest('div').remove(); }
+  catch (e) { status('RPE opslaan mislukt: ' + e.message); }
+});
+
+buildScales();
+run(true);
+}
+</script>
+</body>
+</html>
