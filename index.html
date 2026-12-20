@@ -451,7 +451,8 @@ function sampleData() {
   const cf = [TP.add(m, 2), TP.add(m, 5), TP.add(m, 9), TP.add(m, 12)];
   const runs = [-26, -23, -19, -16, -12, -9, -5, -2].map((n, i) => ({ id: 'x' + i, date: a(n), min: 30 + i, dist: 4100 + i * 150, hr: 152 - i, rpe: i < 7 ? 5 : null, name: 'Loop' }));
   const well = [...Array(30)].map((_, i) => ({ id: a(i - 29), hrv: 48 + (i % 5), restingHR: 56 }));
-  return { events: [], acts: [], well, st: { start: TP.add(m, -21), level: 3, levelWeek: TP.add(m, -7) }, cf, runs, checks: {}, t };
+  const events = [{ id: 'r', external_id: 'tp-review-' + m, start_date_local: m + 'T00:00:00', description: 'Voorbeeld: twee lopen gedaan, de duurloop voelde met RPE 5 goed aan. Je HRV ligt in je normale zone. Blijf nog een week op dit niveau, want de 5 km-test staat nog open. Tip: doe je enkelroutine op dinsdag.\n\n[tp-review] {"week":"' + m + '","advice":"stay"}' }];
+  return { events, acts: [], well, st: { start: TP.add(m, -21), level: 3, levelWeek: TP.add(m, -7) }, cf, runs, checks: {}, t };
 }
 
 // ---------- plannen ----------
@@ -469,7 +470,7 @@ async function sync() {
   const ranToday = data.runs.some(r => r.date === t);
   const want = TP.toEvents(result).filter(e => !(ranToday && e.start_date_local.startsWith(t)));
   const keep = new Set(want.map(e => e.external_id));
-  const mine = data.events.filter(e => (e.external_id || '').startsWith('tp-') && !/^tp-(cf|state|off)/.test(e.external_id));
+  const mine = data.events.filter(e => (e.external_id || '').startsWith('tp-') && !/^tp-(cf|state|off|review)/.test(e.external_id));
   const old = mine.filter(e => { const d = e.start_date_local.slice(0, 10); return d >= t && d <= horizonEnd && !keep.has(e.external_id) && !(ranToday && d === t); });
   const same = (a, b) => a.name === b.name && (a.description || '') === b.description && a.start_date_local === b.start_date_local && (a.type || null) === (b.type || null) && a.category === b.category;
   const changed = want.filter(w => { const e = mine.find(x => x.external_id === w.external_id); return !e || !same(e, w); });
@@ -541,13 +542,22 @@ function renderAlerts() {
   for (const w of result.warn) out.push(`<div class="alert warn">${esc(w)}</div>`);
   for (const w of result.info) out.push(`<div class="alert">${esc(w)}</div>`);
   const cur = TP.monday(t);
-  if (state.levelWeek < cur && state.level < TP.LEVELS.length - 1) {
+  if (state.levelWeek < cur) {
     const prev = TP.add(cur, -7);
     const n = data.runs.filter(r => r.date >= prev && r.date < cur).length;
     const pain = Object.entries(data.checks).some(([d, c]) => d >= prev && d < cur && c.pain >= 3);
-    const ok = n >= 2 && !pain, N = TP.lvl(state.level + 1);
-    out.push(`<div class="alert prop"><b>Voorstel voor deze week</b><br>Vorige week: ${n} loop${n === 1 ? '' : 'en'}${pain ? ', met pijn gemeld' : ', geen pijn'}. ${ok ? 'Je bent klaar voor het volgende niveau' : 'Ik raad aan om nog een week op dit niveau te blijven'}: niveau ${state.level + 2} (${esc(N.ph)}) = duurloop ${N.long} min en ${esc(TP.qDesc(N))}.
-      <div class="btns"><button class="${ok ? 'pri' : ''}" id="up">Opschalen</button><button class="${ok ? '' : 'pri'}" id="stay">Nog een week dit niveau</button></div></div>`);
+    const top = state.level >= TP.LEVELS.length - 1, N = TP.lvl(state.level + 1), D = TP.lvl(state.level - 1);
+    // Weekreview van Claude (notitie tp-review-<maandag>) gaat voor op het vaste voorstel.
+    const rv = data.events.find(e => e.external_id === 'tp-review-' + cur);
+    let review = null; try { review = rv ? JSON.parse((/\[tp-review\]\s*(\{.*\})/.exec(rv.description || '') || [])[1]) : null; } catch {}
+    const text = rv ? (rv.description || '').split('[tp-review]')[0].trim() : '';
+    const advice = review?.advice || (n >= 2 && !pain && !top ? 'up' : 'stay');
+    const btn = (id, label, k) => `<button class="${advice === k ? 'pri' : ''}" id="${id}">${label}</button>`;
+    const head = rv ? '<b>Weekreview van Claude</b><br>' : `<b>Voorstel voor deze week</b><br>Vorige week: ${n} loop${n === 1 ? '' : 'en'}${pain ? ', met pijn gemeld' : ', geen pijn'}. ${advice === 'up' ? 'Je bent klaar voor het volgende niveau.' : 'Ik raad aan om nog een week op dit niveau te blijven.'}<br>`;
+    const body = rv ? `<p style="white-space:pre-line;margin:6px 0">${esc(text)}</p>` : '';
+    const next = top ? 'Je zit op het hoogste niveau.' : `Volgend niveau ${state.level + 2} (${esc(N.ph)}): duurloop ${N.long} min en ${esc(TP.qDesc(N))}.`;
+    out.push(`<div class="alert prop">${head}${body}<span class="hint">${next}</span>
+      <div class="btns">${top ? '' : btn('up', 'Opschalen', 'up')}${btn('stay', 'Nog een week dit niveau', 'stay')}${state.level > 0 && (advice === 'down' || rv) ? btn('down', 'Een niveau terug', 'down') : ''}</div></div>`);
   }
   if (!demo) {
     const ls = data.lastSync;
@@ -558,10 +568,11 @@ function renderAlerts() {
   $('alerts').innerHTML = out.join('');
   $('up')?.addEventListener('click', () => changeLevel(1));
   $('stay')?.addEventListener('click', () => changeLevel(0));
+  $('down')?.addEventListener('click', () => changeLevel(-1));
 }
 
 async function changeLevel(step) {
-  state.level = Math.min(state.level + step, TP.LEVELS.length - 1);
+  state.level = Math.max(0, Math.min(state.level + step, TP.LEVELS.length - 1));
   state.levelWeek = TP.monday(data.t);
   try { await saveState(); } catch (e) { status('Opslaan mislukt: ' + e.message); }
   compute(); render(); if (!demo) run(true);
