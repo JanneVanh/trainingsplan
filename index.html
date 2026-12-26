@@ -2,184 +2,252 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mijn trainingsplan</title>
+<meta name="theme-color" content="#f4f4f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---sky:light-dark(#ece6f7,#29243a);--bg:light-dark(#fbf5ef,#1c1922);--card:light-dark(#ffffff,#25212e);--ink:light-dark(#3a3550,#f1ebf6);
---soft:light-dark(#f3ece4,#2c2836);--line:light-dark(#e2d8cc,#433c52);--mute:light-dark(#6f6880,#b1a9c0);
---acc:#8e87c9;--acc-ink:#1f1a45;--or:#e39478;--peach:#f2b8a2;--peach-ink:#5a2818;--run:#a8c7e8;--run-ink:#1e3a57;
---q:#8e87c9;--q-ink:#ffffff;--row:#b5dcc9;--row-ink:#1d4434;--rest:#e9e3dc;--rest-ink:#6a6258;--bad:#c4452f}
+--bg:light-dark(#f4f4f3,#0d0e11);--card:light-dark(#ffffff,#181a1f);--ink:light-dark(#14161b,#f1f2f4);--mute:light-dark(#5d626c,#a2a8b3);
+--line:light-dark(#dfe0e2,#2d3037);--soft:light-dark(#ececeb,#23262d);
+--acc:light-dark(#12388f,#8fb0ff);--acc-ink:light-dark(#ffffff,#0b1a40);--hero:light-dark(#12388f,#17337a);
+--run:light-dark(#2463c7,#7fabff);--cf:light-dark(#b9500b,#ff9d5c);--row:light-dark(#1b7549,#5fce97);--rest:light-dark(#626873,#a2a8b3);--bad:light-dark(#b8232c,#ff8a8a);--bad-bg:light-dark(#fdeceb,#371a1d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
-h1{font-size:clamp(32px,5vw,48px);font-weight:700}
-h2{font-size:clamp(24px,3vw,32px);font-weight:600;margin-bottom:16px}
-h3{font-size:19px;font-weight:600}
-.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-header.band{background:var(--sky);color:var(--ink);padding-bottom:24px}
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
-.sub{font-size:17px;margin-top:8px}
-.btns{display:flex;flex-wrap:wrap;gap:8px}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0}
+h1{font-size:18px;font-weight:700;line-height:1.2}
+h2{font-size:20px;font-weight:700;line-height:1.2}
+h3{font-size:16px;font-weight:700}
+.hint{font-size:14px;color:var(--mute)}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+
 button,select,input{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid currentColor;background:transparent;cursor:pointer;font-weight:600}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.ico{width:44px;padding:0;border:0;background:none;display:grid;place-items:center}
+button.link{border:0;background:none;padding:0 4px;color:var(--acc)}
 button:disabled{opacity:.5;cursor:default}
-.status{margin-top:14px;font-size:14px;min-height:20px}
-.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:20px}
-.day{background:var(--card);color:var(--ink);border-radius:12px;padding:10px;min-height:200px;display:flex;flex-direction:column;gap:6px}
-.day.today{outline:3px solid var(--acc);scroll-margin-top:16px}
-.day.past{opacity:.6}
-.wk{grid-column:1/-1;margin-top:14px;font-size:17px}
-.dh{display:flex;justify-content:space-between;align-items:baseline;font-family:Outfit,sans-serif;font-weight:600}
-.dh small{font-family:Inter;font-weight:400;color:var(--mute);font-size:13px}
-.it{border-radius:8px;padding:8px;font-size:14px;line-height:1.3}
-.it b{display:block;font-size:15px}
-.it span{font-size:13px;opacity:.85}
-details.it summary{cursor:pointer;list-style:none}
-details.it summary::-webkit-details-marker{display:none}
-details.it summary b::after{content:" ▾";font-weight:400;opacity:.7}
-details.it[open] summary b::after{content:" ▴"}
-.steps{margin:8px 0 0;padding:8px 0 0;border-top:1px solid currentColor;font-size:13px}
-.steps p{margin:0 0 6px}
-.steps ol{margin:0;padding-left:18px}
-.steps li{margin:2px 0}
-.steps li b{display:inline;font-size:13px}
-.steps .how{font-size:13px;opacity:.85}
-.steps .in{margin-left:14px}
-.steps .rep{list-style:none;margin-left:-18px;font-weight:600;margin-top:6px}
-.k-cf{background:var(--peach);color:var(--peach-ink)}
-.k-easy,.k-long{background:var(--run);color:var(--run-ink)}
-.k-q,.k-test{background:var(--q);color:var(--q-ink)}
-.k-row{background:var(--row);color:var(--row-ink)}
-.k-rest{background:var(--rest);color:var(--rest-ink)}
-.k-ankle{border:2px dashed var(--line);color:var(--mute)}
-.k-off{background:var(--soft);color:var(--mute);border:2px solid var(--line)}
-.k-done{background:var(--soft);color:var(--ink)}
-.why{font-size:13px;color:var(--mute);margin-top:auto}
-.addcf{min-height:36px;font-size:13px;padding:0 8px;border-width:1px;border-style:dashed;color:var(--mute);margin-top:4px}
-.alerts{display:grid;gap:10px}
-.alert{border-radius:12px;padding:14px 16px;background:var(--soft);border-left:6px solid var(--run)}
-.alert.warn{border-left-color:var(--bad)}
-.alert.prop{border-left-color:var(--acc)}
-.alert .btns{margin-top:10px}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
-fieldset{border:0;padding:0;margin:0 0 14px}
-legend{font-weight:600;margin-bottom:6px}
-.scale{display:flex;flex-wrap:wrap;gap:6px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input[type=text],input[type=password],input[type=date]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+
+header{max-width:640px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:flex;align-items:center;gap:10px}
+header .mark{width:36px;height:36px;border-radius:9px;background:#12388f;flex:none}
+header .t{flex:1}
+header .t p{font-size:14px;color:var(--mute);line-height:1.3}
+header .t #status{font-size:13px}
+header .ico+.ico{margin-left:-10px}
+.busy svg{animation:r 1s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
+
+main{max-width:640px;margin:0 auto;padding:4px 16px calc(96px + env(safe-area-inset-bottom,0px))}
+.panel{display:none;gap:12px}
+.panel.on{display:grid;align-content:start}
+main:not(.rdy) :is(.card,.tom,.seg,.src){display:none}
+.card{background:var(--card);border-radius:16px;padding:16px}
+.warn{background:var(--bad-bg);color:var(--ink);border-radius:16px;padding:14px 16px;display:flex;gap:12px}
+.warn svg{color:var(--bad)}
+.warn .btns{margin-top:8px}
+
+.hero{background:var(--hero);color:#fff;border-radius:20px;padding:20px}
+.hero .when{font-size:15px;opacity:.85}
+.hero .big{font-size:clamp(30px,8.5vw,38px);font-weight:800;font-stretch:112%;line-height:1.05;margin:6px 0 8px;text-wrap:balance}
+.hero .meta{font-size:17px;font-weight:600}
+.hero .why{margin-top:12px;font-size:15px;padding-top:12px;border-top:1px solid #ffffff40}
+.prof{display:flex;align-items:flex-end;gap:2px;height:76px;margin-top:18px}
+.prof.low{height:34px!important}.prof.low i{height:50%!important}.prof.low i.mid{height:100%!important}
+.prof i{border-radius:3px 3px 0 0;background:currentColor;opacity:.5;min-width:2px}
+.prof i.hi{opacity:1}
+.hero :focus-visible{outline-color:#fff}
+details>summary{cursor:pointer;list-style:none;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);margin-left:auto;flex:none;margin-right:6px}
+details[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.hero details{margin-top:12px;border-top:1px solid #ffffff40;padding-top:4px;margin-bottom:-12px}
+.hero details+details{margin-top:12px}
+.steps{font-size:15px;padding-bottom:12px}
+.steps p{margin:0 0 8px}
+.steps ol{margin:0;padding:0;list-style:none}
+.steps li{padding:9px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);line-height:1.4}
+.steps li b{font-weight:700}
+.steps .how{display:block;opacity:.85;font-size:14px}
+.steps .in{padding-left:18px}
+.steps .rep{font-weight:700}
+
+.ch{display:flex;align-items:center;justify-content:space-between;gap:12px}
+fieldset{border:0;padding:0;margin:16px 0 0}
+legend{font-weight:600;padding:0;margin-bottom:6px}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.scale.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .scale label{position:relative}
-.scale input{position:absolute;opacity:0}
-.scale span{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);cursor:pointer}
-.scale input:checked+span{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
-.scale input:focus-visible+span{outline:3px solid var(--acc)}
-.hint{font-size:13px;color:var(--mute)}
-.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}
-.fig b{display:block;font-family:Outfit,sans-serif;font-size:clamp(28px,4vw,40px);line-height:1}
-.fig span{font-size:14px;color:var(--mute)}
-.bar{height:14px;border-radius:7px;background:var(--soft);overflow:hidden;margin:6px 0 18px}
-.bar i{display:block;height:100%;background:var(--or)}
-svg{display:block;width:100%}
-.checks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-.checks li{display:flex;gap:10px;align-items:flex-start}
-.checks i{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-top:2px}
-.checks li.ok i{background:var(--acc);border-color:var(--acc)}
-.rpe{display:grid;gap:10px}
-.rpe div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
-select,input[type=text],input[type=password],input[type=date]{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0 10px}
-dialog{border:0;border-radius:16px;padding:24px;max-width:min(560px,92vw);background:var(--card);color:var(--ink)}
-dialog::backdrop{background:#0008}
-dialog label{display:block;font-weight:600;margin:14px 0 4px}
-dialog input{width:100%}
-.sample{font-size:13px;margin-top:10px}
-footer{font-size:13px;color:var(--mute)}
-@media(max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}.day{min-height:0}}
-@media(max-width:420px){.board{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(prefers-reduced-motion:no-preference){.it{transition:transform .15s}}
+.scale input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.scale span{display:grid;place-items:center;min-height:44px;border-radius:10px;background:var(--soft);font-weight:600}
+.scale input:checked+span{background:var(--acc);color:var(--acc-ink)}
+.scale input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.ends{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-top:4px}
+#check .pri{width:100%;margin-top:18px}
+#painLoc{width:100%}
+#checkMsg{margin-top:8px}
+#checkMsg:empty{display:none}
+
+.open{display:grid;gap:12px}
+.open p{margin:6px 0}
+.open .btns{margin-top:12px}
+.rpe{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:12px}
+.tom{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-weight:400;border:0;min-height:60px;border-radius:16px}
+.tom b{font-weight:700}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+.wk{display:none}.wk.on{display:block}
+.wk h2{display:none}
+.days{background:var(--card);border-radius:16px;overflow:hidden}
+.day{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:62px;padding:8px 14px;border:0;border-radius:0;text-align:left;font-weight:400;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+.day:focus-visible{outline-offset:-3px}
+.dt{font-size:13px;color:var(--mute);line-height:1.2;text-align:center}
+.dt b{display:block;font-size:19px;font-weight:700;color:var(--ink)}
+.day.today .dt{background:var(--acc);color:var(--acc-ink);border-radius:10px;padding:5px 0}.day.today .dt b{color:inherit}
+.its{display:grid;gap:5px}
+.it{display:flex;gap:10px;align-items:center;line-height:1.25}
+.it svg.i{width:20px;height:20px}
+.it b{font-weight:600}
+.it.sec{font-size:14px;color:var(--mute)}.it.sec svg.i{width:20px;height:16px}
+.past .it b,.past .dt b{color:var(--mute);font-weight:500}
+.dur{font-size:14px;color:var(--mute);white-space:nowrap}
+.c-run{color:var(--run)}.c-cf{color:var(--cf)}.c-row{color:var(--row)}.c-rest{color:var(--rest)}
+
+.goal .n{font-size:clamp(56px,18vw,76px);font-weight:800;font-stretch:112%;line-height:1;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+.goal .to{font-size:18px;font-weight:600}
+.bar{height:12px;border-radius:6px;background:var(--soft);overflow:hidden;margin:18px 0 6px}
+.bar i{display:block;height:100%;background:var(--acc)}
+#chart{display:block;width:100%;margin-top:8px}
+.cnt{margin-top:16px;display:flex;align-items:baseline;gap:10px}
+.cnt b{font-size:34px;font-weight:800;font-stretch:112%;line-height:1}
+.checks{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.checks li{display:flex;gap:10px}
+.checks i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.checks .ok i{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.checks i svg{width:14px;height:14px;stroke-width:3.5}
+.src{font-size:13px;color:var(--mute)}
+
+nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:4px max(16px,calc(50vw - 304px)) env(safe-area-inset-bottom,0px);z-index:5}
+nav button{border:0;background:none;padding:6px 0;min-height:56px;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--mute)}
+nav button[aria-current]{color:var(--acc);font-weight:700}
+
+dialog{border:0;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));width:100%;max-width:640px;max-height:88dvh;margin:auto auto 0;background:var(--card);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#0009}
+dialog .ch{margin-bottom:12px}
+dialog .item{padding:12px 0;border-top:1px solid var(--line)}
+dialog .item>.it{margin-bottom:8px;font-size:17px}
+dialog .item .prof{height:52px;margin:12px 0}
+dialog .reason{background:var(--soft);border-radius:12px;padding:12px;font-size:15px;margin-bottom:12px}
+dialog .btns{margin-top:12px}
+dialog .btns button{flex:1 1 140px}
+#setForm label{display:block;font-weight:600;margin:14px 0 4px}
+#setForm input{width:100%}
+
+@media(min-width:1000px){
+nav,.seg{display:none}
+header{max-width:1240px;padding:20px 24px}
+h1{font-size:24px}
+main{max-width:1240px;padding:0 24px 48px;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"week today" "prog today";grid-template-rows:auto 1fr;gap:24px}
+.panel{display:grid;align-content:start}
+#p-today{grid-area:today}#p-week{grid-area:week;gap:16px}#p-prog{grid-area:prog;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#p-prog .goal,#p-prog .src{grid-column:1/-1}
+.wk+.wk{margin-top:24px}.wk{display:block}.wk h2{display:block;margin-bottom:10px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.day{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:156px;gap:10px;padding:12px 10px;border-top:0;border-left:1px solid var(--line)}
+.day:first-child{border-left:0}
+.day:hover{background:var(--soft)}
+.dt{display:flex;align-items:baseline;gap:6px;text-align:left}.dt b{order:-1}
+.day.today .dt{padding:3px 8px;margin:-3px 0 -3px -4px;align-self:flex-start}
+.it{flex-direction:column;align-items:flex-start;gap:4px;font-size:15px}
+.it.sec{flex-direction:row;font-size:13px;align-items:center;gap:5px}
+.dur{margin-top:auto}
+.hero .big{font-size:34px}
+dialog{border-radius:20px;margin:auto;max-width:520px;padding:24px}
+}
+@media(prefers-reduced-motion:reduce){.busy svg{animation:none;opacity:.4}}
 </style>
 </head>
 <body>
-<header class="band">
- <div class="wrap">
-  <div class="top">
-   <div>
-    <h1>Mijn trainingsplan</h1>
-    <div class="sub" id="phase">Crossfit 2× per week, lopen 2× per week, op weg naar 5 km in 33:00.</div>
-   </div>
-   <div class="btns">
-    <button id="refresh" class="pri">Herplannen en synchroniseren</button>
-    <button id="openSet">Instellingen</button>
-   </div>
-  </div>
-  <div class="board" id="board"></div>
-  <div class="status" id="status"></div>
- </div>
+<header>
+ <svg class="mark" viewBox="0 0 36 36" aria-hidden="true"><g fill="#fff"><rect x="7" y="20" width="4" height="8" rx="1.500"/><rect x="13" y="14" width="4" height="14" rx="1.500"/><rect x="19" y="18" width="4" height="10" rx="1.500"/><rect x="25" y="8" width="4" height="20" rx="1.500"/></g></svg>
+ <div class="t"><h1>Mijn trainingsplan</h1><p id="phase"></p><p id="status" role="status"></p></div>
+ <button class="ico" id="refresh" aria-label="Vernieuwen"><svg class="i" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg></button>
+ <button class="ico" id="openSet" aria-label="Instellingen"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button>
 </header>
 
-<section class="band">
- <div class="wrap grid2">
-  <div>
-   <h2>Check-in van vandaag</h2>
+<main>
+ <section class="panel on" id="p-today" aria-label="Vandaag">
+  <div id="err" class="warn" role="alert" hidden></div>
+  <div id="warns" hidden></div>
+  <div class="hero" id="hero"><p class="meta">Je plan ophalen…</p></div>
+  <div class="card">
+   <div class="ch"><h2 id="checkTitle">Hoe voel je je?</h2><button class="link" id="editCheck" hidden>Aanpassen</button></div>
+   <p class="hint" id="checkSum" hidden></p>
    <form id="check">
-    <fieldset><legend>Vermoeidheid</legend><div class="scale" id="sc-fat"></div></fieldset>
-    <fieldset><legend>Spierpijn</legend><div class="scale" id="sc-sor"></div></fieldset>
-    <fieldset><legend>Motivatie</legend><div class="scale" id="sc-mot"></div><div class="hint">1 = heel laag, 5 = heel hoog. Bij vermoeidheid en spierpijn: 1 = niets, 5 = heel veel.</div></fieldset>
-    <fieldset><legend>Pijn (0–10)</legend><div class="scale" id="sc-pain"></div></fieldset>
-    <fieldset><legend>Waar?</legend>
-     <select id="painLoc"><option value="">—</option><option>enkel</option><option>kuit</option><option>scheen</option><option>knie</option><option>achillespees</option><option>heup</option><option>rug</option><option>andere</option></select>
-    </fieldset>
+    <fieldset><legend>Vermoeidheid</legend><div class="scale" id="sc-fat"></div><div class="ends"><span>fris</span><span>uitgeput</span></div></fieldset>
+    <fieldset><legend>Spierpijn</legend><div class="scale" id="sc-sor"></div><div class="ends"><span>geen</span><span>heel veel</span></div></fieldset>
+    <fieldset><legend>Motivatie</legend><div class="scale" id="sc-mot"></div><div class="ends"><span>geen zin</span><span>veel zin</span></div></fieldset>
+    <fieldset><legend>Pijn</legend><div class="scale two"><label><input type="radio" name="hurt" id="hurt-0" value="0"><span>Geen pijn</span></label><label><input type="radio" name="hurt" id="hurt-1" value="1"><span>Wel pijn</span></label></div></fieldset>
+    <div id="painMore" hidden>
+     <fieldset><legend>Hoeveel pijn?</legend><div class="scale" id="sc-pain"></div><div class="ends"><span>1 = licht</span><span>10 = ondraaglijk</span></div><p class="hint">Vanaf 3 loop je vandaag niet.</p></fieldset>
+     <fieldset><legend><label for="painLoc">Waar?</label></legend><select id="painLoc"><option value="">Kies een plaats</option><option>enkel</option><option>kuit</option><option>scheen</option><option>knie</option><option>achillespees</option><option>heup</option><option>rug</option><option>andere</option></select></fieldset>
+    </div>
     <button class="pri" type="submit" id="saveCheck">Check-in opslaan</button>
-    <div class="hint" id="checkMsg">Je check-in weegt het zwaarst: pijn vanaf 3/10 betekent vandaag niet lopen.</div>
    </form>
+   <p class="hint" id="checkMsg" role="status"></p>
   </div>
-  <div>
-   <h2>Meldingen</h2>
-   <div class="alerts" id="alerts"></div>
-   <h3 style="margin-top:28px">Hoe zwaar was het? (RPE)</h3>
-   <p class="hint">Geef je recente trainingen een cijfer van 1 (heel licht) tot 10 (maximaal).</p>
-   <div class="rpe" id="rpe"></div>
-  </div>
- </div>
-</section>
+  <div class="open" id="open" hidden></div>
+  <button class="tom" id="tomorrow"></button>
+ </section>
 
-<section class="band" style="background:var(--soft)">
- <div class="wrap">
-  <h2 id="progTitle">Voortgang naar 33:00 op 5 km</h2>
-  <div class="figs" id="figs"></div>
-  <div class="bar"><i id="bar5" style="width:0"></i></div>
-  <div class="grid2">
-   <div><h3>Tempo per loop (min/km)</h3><svg id="chart" height="220" role="img" aria-label="Tempo per loop"></svg></div>
-   <div><h3>Klaar voor 10 km?</h3><ul class="checks" id="checks"></ul></div>
-  </div>
- </div>
-</section>
+ <section class="panel" id="p-week" aria-label="Week">
+  <div class="seg"><button id="w0" aria-pressed="true">Deze week</button><button id="w1" aria-pressed="false">Volgende week</button></div>
+  <div id="board"></div>
+  <p class="hint" id="level"></p>
+ </section>
 
-<footer class="band"><div class="wrap">
- Gegevens komen van intervals.icu (en via Garmin Connect van je Venu 4). De app plant tot het einde van volgende week; Garmin zet ongeveer 7 dagen vooruit op je horloge.
- Je API-sleutel blijft alleen in deze browser bewaard.
-</div></footer>
+ <section class="panel" id="p-prog" aria-label="Voortgang">
+  <div class="card goal" id="goal"></div>
+  <div class="card"><h2>Tempo per loop</h2><p class="hint">min/km, sneller staat hoger</p><svg id="chart" height="200" role="img" aria-label="Tempo per loop in de laatste 90 dagen"></svg><p class="cnt" id="cnt"></p></div>
+  <div class="card"><h2>Klaar voor 10 km?</h2><ul class="checks" id="checks"></ul></div>
+  <p class="src">Gegevens via intervals.icu en Garmin Connect. Je API-sleutel blijft in deze browser.</p>
+ </section>
+</main>
 
-<dialog id="setDlg">
+<nav aria-label="Onderdelen">
+ <button data-tab="today" aria-current="page"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3 2"/></svg>Vandaag</button>
+ <button data-tab="week"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Week</button>
+ <button data-tab="prog"><svg class="i" viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg>Voortgang</button>
+</nav>
+
+<dialog id="dayDlg" aria-labelledby="dayTitle"><div id="dayBody"></div></dialog>
+
+<dialog id="setDlg" aria-labelledby="setTitle">
  <form method="dialog" id="setForm">
-  <h2>Instellingen</h2>
-  <p class="hint">Je API-sleutel vind je in intervals.icu onder Settings → Developer Settings. Zet daar bij de Garmin-koppeling ook het uploaden van geplande workouts aan.</p>
-  <label for="key">intervals.icu API-sleutel</label>
+  <h2 id="setTitle">Instellingen</h2>
+  <label for="key">API-sleutel van intervals.icu</label>
   <input type="password" id="key" autocomplete="off">
+  <p class="hint" id="keyHint">Te vinden in intervals.icu onder Settings, Developer Settings. Zet bij de Garmin-koppeling ook het uploaden van geplande workouts aan.</p>
   <label for="ath">Athlete-ID (0 = jezelf)</label>
   <input type="text" id="ath" value="0">
   <label for="start">Startdatum van het plan</label>
   <input type="date" id="start">
-  <label for="cfWords">Herken crossfit aan deze woorden (komma's)</label>
-  <input type="text" id="cfWords" value="groepsles, crossfit, flock">
-  <div class="btns" style="margin-top:20px">
-   <button class="pri" value="save" id="setSave">Opslaan</button>
-   <button value="cancel" id="setCancel">Annuleren</button>
-  </div>
+  <label for="cfWords">Woorden waaraan de app crossfit herkent</label>
+  <input type="text" id="cfWords">
+  <div class="btns"><button value="cancel" formnovalidate>Annuleren</button><button class="pri" value="save" id="setSave">Opslaan</button></div>
  </form>
 </dialog>
 
@@ -406,8 +474,7 @@ const today = () => TP.ymd(new Date());
 const LS = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const SS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 let cfg = { key: LS('tp.key') || '', ath: LS('tp.ath') || '0', cfWords: LS('tp.cfWords') || 'groepsles, crossfit, flock' };
-let state = null, data = null, result = null, demo = false, jumped = false;
-const status = m => { $('status').textContent = m; };
+let state = null, data = null, result = null, demo = false;
 
 async function api(path, method = 'GET', body) {
   const r = await fetch('https://intervals.icu/api/v1' + path, {
@@ -459,12 +526,20 @@ async function fetchAll() {
 }
 
 function sampleData() {
-  const t = today(), m = TP.monday(t), a = n => TP.add(t, n);
-  const cf = [TP.add(m, 2), TP.add(m, 5), TP.add(m, 9), TP.add(m, 12)];
-  const runs = [-26, -23, -19, -16, -12, -9, -5, -2].map((n, i) => ({ id: 'x' + i, date: a(n), min: 30 + i, dist: 4100 + i * 150, hr: 152 - i, rpe: i < 7 ? 5 : null, name: 'Loop' }));
-  const well = [...Array(30)].map((_, i) => ({ id: a(i - 29), hrv: 48 + (i % 5), restingHR: 56 }));
-  const events = [{ id: 'r', external_id: 'tp-review-' + m, start_date_local: m + 'T00:00:00', description: 'Voorbeeld: twee lopen gedaan, de duurloop voelde met RPE 5 goed aan. Je HRV ligt in je normale zone. Blijf nog een week op dit niveau, want de 5 km-test staat nog open. Tip: doe je enkelroutine op dinsdag.\n\n[tp-review] {"week":"' + m + '","advice":"stay"}' }];
-  return { events, acts: [], well, st: { start: TP.add(m, -21), level: 3, levelWeek: TP.add(m, -7) }, cf, runs, checks: {}, t };
+  const t = today(), m = TP.monday(t), cf = [], runs = [], checks = {};
+  for (let w = -9; w <= 1; w++) {
+    cf.push(TP.add(m, w * 7 + 3), TP.add(m, w * 7 + 5));
+    for (const [d, base] of [[1, 24], [6, 33]]) {
+      const date = TP.add(m, w * 7 + d); if (date >= t) continue;
+      const test = w === -2 && d === 1, min = test ? 35 + 40 / 60 : base + (w + 9) * 0.55, pace = test ? 0 : 8.35 - (w + 9) * 0.07 + (d === 6 ? 0.12 : 0);
+      runs.push({ id: 'x' + date, date, min, dist: test ? 5000 : min / pace * 1000, hr: 148, rpe: 4, name: test ? '5 km-test' : d === 6 ? 'Duurloop' : 'Rustige loop' });
+    }
+  }
+  const last = runs[runs.length - 1];
+  const acts = [{ id: last.id, name: last.name, type: 'Run', start_date_local: last.date + 'T09:30:00' }];
+  const well = [...Array(30)].map((_, i) => ({ id: TP.add(t, i - 29), hrv: 48 + (i % 5), restingHR: 56 }));
+  const events = [{ id: 'r', external_id: 'tp-review-' + m, start_date_local: m + 'T00:00:00', description: 'Je liep vorige week twee keer, zonder pijn. De lopen voelden makkelijk aan en je HRV ligt in je normale zone. Je kunt een niveau hoger.\n\n[tp-review] {"week":"' + m + '","advice":"up"}' }];
+  return { events, acts, well, st: { start: TP.add(m, -35), level: 4, levelWeek: TP.add(m, -7) }, cf, off: [], runs, checks, t };
 }
 
 // ---------- plannen ----------
@@ -498,46 +573,104 @@ async function saveState() {
   await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-state', category: 'NOTE', name: 'Start trainingsplan (app)', start_date_local: state.start + 'T00:00:00', description: JSON.stringify(state) }]);
 }
 
+
+// ---------- status ----------
+function status(m) { $('status').textContent = m; }
+function fail(m) {
+  if (m && !data) $('hero').hidden = true;
+  $('err').hidden = !m;
+  $('err').innerHTML = m ? `${icon('alert')}<div><b>Er ging iets mis</b><p>${esc(m)}</p><div class="btns"><button id="retry">Opnieuw proberen</button></div></div>` : '';
+  if (m) { status('Niet bijgewerkt'); show('today'); $('retry').addEventListener('click', () => run(true)); }
+}
+const busy = on => { $('refresh').classList.toggle('busy', on); $('refresh').disabled = on; };
+
 async function run(doSync = true) {
-  if (!cfg.key) { demo = true; data = sampleData(); state = data.st; compute(); render(); status('Voorbeeldweek met verzonnen gegevens. Vul je API-sleutel in bij Instellingen om je eigen plan te maken.'); return; }
-  demo = false;
+  if (!cfg.key) {
+    demo = true; data = sampleData(); state = data.st; compute(); render();
+    status('Voorbeeld'); return;
+  }
+  demo = false; busy(true);
   try {
-    status('Gegevens ophalen uit intervals.icu…');
+    status('Ophalen…');
     data = await fetchAll();
     state = data.st;
     if (!state) { state = { start: TP.monday(data.t), level: 0, levelWeek: TP.monday(data.t) }; openSettings(); }
     compute(); render();
-    if (doSync) { status('Plan synchroniseren…'); const s = await sync(); status(`Bijgewerkt om ${new Date().toLocaleTimeString('nl-BE', { hour: '2-digit', minute: '2-digit' })}: ${s.added} sessie(s) aangepast, ${s.removed} verwijderd. Je horloge krijgt ze via Garmin Connect.`); }
-  } catch (e) { status('Mislukt: ' + e.message + '. Klopt je API-sleutel?'); }
+    if (doSync) await sync();
+    fail(''); status(`Bijgewerkt om ${new Date().toLocaleTimeString('nl-BE', { hour: 'numeric', minute: '2-digit' })}`);
+  } catch (e) { fail(e.message + '. Klopt je API-sleutel?'); }
+  busy(false);
 }
 
 // ---------- tekenen ----------
+const PATHS = {
+  run: '<path d="M3 7v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2c0-2-1.500-3-4-3.500-2-.4-3.500-2-5-5L10 9C8 10.500 5 10 3 7zM3 15h18M12.500 11.500l2-1.500"/>',
+  q: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', test: '<circle cx="12" cy="14" r="7"/><path d="M12 14v-4M9 3h6"/>',
+  cf: '<path d="M7 7v10M4 9.500v5M17 7v10M20 9.500v5M7 12h10"/>',
+  row: '<path d="M3 18c2.200 0 2.200-1.500 4.500-1.500S9.800 18 12 18s2.200-1.500 4.500-1.500S18.800 18 21 18M5 4l8 8M12 10l4 1-1 3-3-1z"/>',
+  ankle: '<path d="M9 3v9l-4 4.500A2 2 0 0 0 6.500 20H18a2 2 0 0 0 2-2c0-2-2.500-3-5-3.500V3"/>',
+  rest: '<path d="M20 14A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10z"/>', off: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',
+  check: '<path d="M5 12.500l5 5L20 7"/>', alert: '<path d="M12 4L2.500 20h19zM12 10v4M12 17v.1"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
+const icon = (k, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${PATHS[k]}</svg>`;
+const KIND = { cf: ['cf', 'cf'], easy: ['run', 'run'], long: ['run', 'run'], q: ['q', 'run'], test: ['test', 'run'], row: ['row', 'row'], ankle: ['ankle', 'rest'], rest: ['rest', 'rest'], done: ['check', 'run'], off: ['off', 'rest'] };
+const kicon = k => icon(KIND[k][0], 'c-' + KIND[k][1]);
+const PH = { Basis: 'Basisweek', Test: 'Testweek', Opbouw: 'Opbouwweek', Herstelweek: 'Herstelweek' };
+const longDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' }); };
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
 // Zet intervals.icu-workouttekst om naar leesbare stappen.
 function stepsHtml(text) {
   const unit = d => d.replace(/^(\d+(?:\.\d+)?)m$/, '$1 min').replace(/^(\d+)s$/, '$1 s').replace(/^(\d+(?:\.\d+)?)km$/, '$1 km').replace(/^(\d+)mtr$/, '$1 m');
   const ZONES = { 1: 'heel rustig: wandelen of heel traag joggen', 2: 'rustig: je kunt nog gewoon praten', 3: 'stevig: praten lukt nog in korte zinnen', 4: 'zwaar: je kunt nog maar een paar woorden zeggen', 5: 'maximaal: alles geven' };
-  const zone = t => t.replace(/Z(\d)(?:-Z(\d))? HR/, (_, a, b) => b ? `zone ${a}–${b}` : `zone ${a} (${ZONES[a] || ''})`);
-  // Uitleg bij oefeningen van de loopscholing (ook op je horloge staan ze als aparte stap).
-  const HOW = { Enkelcirkels: 'sta op één been en laat de andere voet in de lucht rondjes draaien, 10× per richting, dan wisselen', Kuitheffen: 'ga langzaam op je tenen staan en zak weer, 15×', Skips: 'huppelpasjes waarbij je je knieën wat hoger optrekt dan normaal, 2× 20 meter, rustig terugwandelen' };
+  const zone = t => { const m = /Z(\d)(?:-Z(\d))? HR/.exec(t); return m ? [m[2] ? `zone ${m[1]}–${m[2]}` : `zone ${m[1]}`, m[2] ? '' : ZONES[m[1]] || ''] : [t, '']; };
+  const HOW = { Enkelcirkels: 'Sta op één been en draai rondjes met de andere voet, 10× per richting. Dan wisselen.', Kuitheffen: 'Ga langzaam op je tenen staan en zak weer, 15×.', Skips: 'Huppelpasjes met je knieën wat hoger dan normaal, 2× 20 meter. Rustig terugwandelen.' };
   const notes = [], li = []; let inRep = false;
   for (const raw of text.split('\n')) {
     const l = raw.trim(); if (!l) { inRep = false; continue; }
-    const st = /^- (.*?)\s*(\d+(?:\.\d+)?(?:km|mtr|m|s))\s+(.*)$/.exec(l);
-    const rep = /^(\d+)x$/i.exec(l);
-    if (st) li.push(`<li${inRep ? ' class="in"' : ''}><b>${esc(st[1] || 'Lopen')}</b> · ${esc(unit(st[2]))} · ${esc(zone(st[3]))}${HOW[st[1]] ? `<br><span class="how">${esc(HOW[st[1]])}</span>` : ''}</li>`);
-    else if (rep && (inRep = true)) li.push(`<li class="rep">${esc(rep[1])}× herhalen:</li>`);
-    else if (!li.length) notes.push(`<p>${esc(l)}</p>`);
+    const st = /^- (.*?)\s*(\d+(?:\.\d+)?(?:km|mtr|m|s))\s+(.*)$/.exec(l), rep = /^(\d+)x$/i.exec(l);
+    if (st) { const [z, zt] = zone(st[3]), how = HOW[st[1]] || cap(zt || ' ');
+      li.push(`<li${inRep ? ' class="in"' : ''}><b>${esc(st[1] || 'Lopen')}</b> · ${esc(unit(st[2]))} · ${esc(z)}<span class="how">${esc(how)}</span></li>`); }
+    else if (rep && (inRep = true)) li.push(`<li class="rep">${esc(rep[1])}× herhalen</li>`);
+    else if (!li.length && text.includes('\n- ')) notes.push(`<p>${esc(l.replace(/\bZ(\d)\b/g, "zone $1"))}</p>`);
     else li.push(`<li>${esc(l)}</li>`);
   }
   return `<div class="steps">${notes.join('')}${li.length ? `<ol>${li.join('')}</ol>` : ''}</div>`;
 }
-const KLABEL = { cf: 'Crossfit', easy: 'Rustige loop', long: 'Duurloop', q: 'Kwaliteit', test: '5 km-test', row: 'Roeien', rest: 'Rust', ankle: 'Enkelroutine', done: 'Loop gedaan', off: 'Niet vrij' };
+// Intensiteitsprofiel: breedte = duur, hoogte = hartslagzone.
+function profile(text) {
+  const out = []; let block = null, n = 1;
+  const flush = () => { if (block) for (let i = 0; i < n; i++) out.push(...block); block = null; };
+  for (const raw of text.split('\n')) {
+    const l = raw.trim(), rep = /^(\d+)x$/i.exec(l);
+    if (rep) { flush(); block = []; n = +rep[1]; continue; }
+    const s = /^- .*?(\d+(?:\.\d+)?)(km|m|s)\s+Z(\d)/.exec(l);
+    if (!s) { if (!l && block?.length) flush(); continue; }
+    const min = s[2] === 's' ? s[1] / 60 : s[2] === 'km' ? s[1] * 7.4 : +s[1];
+    (block || out).push([min, +s[3]]);
+  }
+  flush();
+  return out.length < 2 ? '' : `<div class="prof${out.some(x => x[1] > 2) ? '' : ' low'}" role="img" aria-label="Verloop van de training: hoger is zwaarder">${out.map(([m, z]) => `<i class="${z > 2 ? 'hi' : z > 1 ? 'mid' : ''}" style="flex:${m} 1 0;height:${[0, 22, 48, 74, 100, 100][z]}%"></i>`).join('')}</div>`;
+}
+function describe(it, d) {
+  const w = TP.workout(it, result.L), dw = d.dow, part = dw >= 5 ? 'voormiddag' : dw === 0 ? 'overdag' : 'avond';
+  if (it.kind === 'cf') return { name: 'Crossfit', dur: '1 uur', meta: 'Groepsles · 1 uur' };
+  if (it.kind === 'done') return { name: 'Loop gedaan', dur: it.min ? it.min + ' min' : '', meta: it.min ? it.min + ' min' : 'Goed gedaan. Details staan in intervals.icu.' };
+  if (it.kind === 'off') return { name: 'Niet vrij', dur: '', meta: 'Geen training gepland' };
+  if (it.kind === 'rest') return { name: 'Rust', dur: '', meta: it.reason || 'Rust is ook training.' };
+  if (it.kind === 'ankle') return { name: 'Enkelroutine', dur: '10 min', meta: '10 min · thuis', text: w.text };
+  return { name: it.kind === 'q' ? cap(TP.qDesc(result.L).replace(/ \(zone \d\)/, '')) : w.name.replace(/ \d+ min$/, ''), dur: w.min + ' min', meta: `${w.min} min · ${part}`, text: w.text };
+}
+const itemsOf = d => d.items.length ? d.items : [{ kind: 'rest' }];
+
+let days = [], openDay = null, editing = false;
 function render() {
-  const L = result.L, t = data.t;
-  const wk = TP.diff(TP.monday(state.start), TP.monday(t)) / 7 + 1;
-  $('phase').textContent = `Week ${Math.max(1, wk)} · niveau ${state.level + 1} van ${TP.LEVELS.length} (${L.ph}) · duurloop ${L.long} min · kwaliteit: ${TP.qDesc(L)}`;
-  const mon = TP.monday(t), planned = Object.fromEntries(result.days.map(d => [d.date, d]));
-  const all = [...Array(14)].map((_, i) => {
+  document.querySelector('main').classList.add('rdy'); $('hero').hidden = false;
+  const L = result.L, t = data.t, mon = TP.monday(t);
+  const wk = TP.diff(TP.monday(state.start), mon) / 7 + 1;
+  $('phase').textContent = `Week ${Math.max(1, wk)} · ${PH[L.ph] || L.ph}`;
+  $('level').textContent = `Niveau ${state.level + 1} van ${TP.LEVELS.length} · duurloop ${L.long} min · kwaliteit: ${TP.qDesc(L)}`;
+  const planned = Object.fromEntries(result.days.map(d => [d.date, d]));
+  days = [...Array(14)].map((_, i) => {
     const date = TP.add(mon, i);
     if (planned[date]) return planned[date];
     // Voorbije dagen van deze week: wat er echt gebeurd is.
@@ -546,155 +679,177 @@ function render() {
     for (const r of data.runs.filter(r => r.date === date)) items.push({ kind: 'done', min: Math.round(r.min) });
     return { date, dow: TP.dow(date), items, why: [], past: true };
   });
-  $('board').innerHTML = all.map((d, i) => {
-    const head = i % 7 ? '' : `<h3 class="wk">${i ? 'Volgende week' : 'Deze week'} · ${esc(TP.add(mon, i).slice(8, 10) + '/' + TP.add(mon, i).slice(5, 7))} – ${esc(TP.add(mon, i + 6).slice(8, 10) + '/' + TP.add(mon, i + 6).slice(5, 7))}</h3>`;
-    if (d.past) {
-      const items = d.items.length ? d.items.map(it => `<div class="it k-${it.kind === 'cf' ? 'cf' : 'done'}"><b>${it.kind === 'cf' ? 'Crossfit' : 'Loop gedaan'}</b><span>${it.kind === 'cf' ? 'groepsles' : esc(it.min + ' min')}</span></div>`).join('') : '<div class="it k-rest"><b>Rust</b></div>';
-      return `${head}<div class="day past"><div class="dh">${esc(TP.DAYS[d.dow])} <small>${esc(d.date.slice(8, 10) + '/' + d.date.slice(5, 7))}</small></div>${items}</div>`;
-    }
-    const items = d.items.length ? d.items.map(it => {
-      const w = TP.workout(it, L);
-      const sub = it.kind === 'off' ? 'geen training gepland' : it.kind === 'cf' ? 'groepsles 1 u' : it.kind === 'done' ? 'zie intervals.icu' : it.kind === 'ankle' ? '10 min, thuis' : it.kind === 'rest' ? '' : `${w.min} min · ${TP.dow(d.date) >= 5 ? 'voormiddag' : TP.dow(d.date) === 0 ? 'overdag' : 'avond'}`;
-      const title = `<b>${esc(it.kind === 'cf' ? 'Crossfit' : it.kind === 'done' ? KLABEL.done : w.name)}</b><span>${esc(sub)}</span>`;
-      if (!w.text || ['cf', 'done', 'off'].includes(it.kind)) return `<div class="it k-${it.kind}">${title}</div>`;
-      return `<details class="it k-${it.kind}"><summary>${title}</summary>${stepsHtml(w.text)}</details>`;
-    }).join('') : '<div class="it k-rest"><b>Rust</b></div>';
-    const date = TP.add(d.date, 0).slice(8, 10) + '/' + d.date.slice(5, 7);
-    const hasCf = d.items.some(i => i.kind === 'cf');
-    const manual = data.events.some(e => e.external_id === 'tp-cf-' + d.date);
-    const isOff = (data.off || []).includes(d.date);
-    const btn = (!hasCf ? `<button class="addcf" data-cf="${d.date}">+ crossfit</button>` : manual ? `<button class="addcf" data-cfdel="${d.date}">crossfit weg</button>` : '') +
-      (isOff ? `<button class="addcf" data-offdel="${d.date}">toch vrij</button>` : hasCf ? '' : `<button class="addcf" data-off="${d.date}">niet vrij</button>`);
-    return `${head}<div class="day${d.date === t ? ' today' : ''}"><div class="dh">${esc(TP.DAYS[d.dow])} <small>${esc(date)}</small></div>${items}<div class="why">${d.why.map(esc).join('<br>')}</div>${btn}</div>`;
-  }).join('');
-  renderAlerts(); renderCheck(); renderRpe(); renderProgress();
-  // Op een gsm (smal scherm) bij het openen één keer naar vandaag springen.
-  if (!jumped && matchMedia('(max-width: 900px)').matches) { const el = document.querySelector('.day.today'); if (el) { el.scrollIntoView({ block: 'start' }); jumped = true; } }
+  $('board').innerHTML = [0, 1].map(w => `<div class="wk${w === week ? ' on' : ''}"><h2>${w ? 'Volgende week' : 'Deze week'}</h2><div class="days">${days.slice(w * 7, w * 7 + 7).map(d => {
+    const its = itemsOf(d), first = describe(its[0], d);
+    return `<button class="day${d.date === t ? ' today' : ''}${d.past ? ' past' : ''}" data-day="${d.date}"><span class="dt">${TP.DAYS[d.dow]}<b>${+d.date.slice(8)}</b></span><span class="its">${its.map((it, i) => `<span class="it${i ? ' sec' : ''}">${kicon(it.kind)}<b>${esc(describe(it, d).name)}</b></span>`).join('')}</span><span class="dur">${esc(first.dur)}</span></button>`;
+  }).join('')}</div></div>`).join('');
+  renderToday(); renderOpen(); renderCheck(); renderProgress();
+  if ($('dayDlg').open && openDay) dayHtml(openDay);
 }
 
-function renderAlerts() {
-  const t = data.t, out = [];
-  for (const w of result.warn) out.push(`<div class="alert warn">${esc(w)}</div>`);
-  for (const w of result.info) out.push(`<div class="alert">${esc(w)}</div>`);
-  const cur = TP.monday(t);
+function renderToday() {
+  const d = days.find(x => x.date === data.t), its = itemsOf(d), m = describe(its[0], d);
+  const more = (x, label) => x.text ? `<details><summary>${label}</summary>${stepsHtml(x.text)}</details>` : '';
+  $('hero').innerHTML = `<p class="when">Vandaag, ${esc(longDate(d.date))}</p><p class="big">${esc(m.name)}</p><p class="meta">${esc(m.meta)}</p>${m.text ? profile(m.text) : ''}` +
+    (d.why.length ? `<p class="why">${d.why.map(esc).join('<br>')}</p>` : '') + more(m, its[0].kind === 'ankle' ? 'Oefeningen bekijken' : 'Stappen bekijken') +
+    its.slice(1).map(it => { const x = describe(it, d); return more(x, `Ook vandaag: ${esc(x.name.toLowerCase())}, ${esc(x.dur)}`) || `<p class="why">Ook vandaag: ${esc(x.name.toLowerCase())}</p>`; }).join('');
+  $('warns').hidden = !result.warn.length;
+  $('warns').className = 'warn';
+  $('warns').innerHTML = icon('alert') + `<div>${result.warn.map(w => `<p>${esc(w)}</p>`).join('')}</div>`;
+  const n = days.find(x => x.date === TP.add(data.t, 1)), ni = itemsOf(n), nx = describe(ni[0], n);
+  $('tomorrow').dataset.day = n.date;
+  $('tomorrow').innerHTML = `${kicon(ni[0].kind)}<span>Morgen: <b>${esc(nx.name)}</b>${nx.dur ? ', ' + esc(nx.dur) : ''}</span>`;
+}
+
+function renderOpen() {
+  const t = data.t, out = [], cur = TP.monday(t);
   if (state.levelWeek < cur) {
     const prev = TP.add(cur, -7);
     const n = data.runs.filter(r => r.date >= prev && r.date < cur).length;
     const pain = Object.entries(data.checks).some(([d, c]) => d >= prev && d < cur && c.pain >= 3);
-    const top = state.level >= TP.LEVELS.length - 1, N = TP.lvl(state.level + 1), D = TP.lvl(state.level - 1);
+    const top = state.level >= TP.LEVELS.length - 1, N = TP.lvl(state.level + 1);
     // Weekreview van Claude (notitie tp-review-<maandag>) gaat voor op het vaste voorstel.
     const rv = data.events.find(e => e.external_id === 'tp-review-' + cur);
     let review = null; try { review = rv ? JSON.parse((/\[tp-review\]\s*(\{.*\})/.exec(rv.description || '') || [])[1]) : null; } catch {}
-    const text = rv ? (rv.description || '').split('[tp-review]')[0].trim() : '';
+    const text = rv ? (rv.description || '').split('[tp-review]')[0].trim()
+      : `Vorige week: ${n} loop${n === 1 ? '' : 'en'}${pain ? ', met pijn gemeld' : ', geen pijn'}. ${n >= 2 && !pain && !top ? 'Je bent klaar voor het volgende niveau.' : 'Blijf nog een week op dit niveau.'}`;
     const advice = review?.advice || (n >= 2 && !pain && !top ? 'up' : 'stay');
-    const btn = (id, label, k) => `<button class="${advice === k ? 'pri' : ''}" id="${id}">${label}</button>`;
-    const head = rv ? '<b>Weekreview van Claude</b><br>' : `<b>Voorstel voor deze week</b><br>Vorige week: ${n} loop${n === 1 ? '' : 'en'}${pain ? ', met pijn gemeld' : ', geen pijn'}. ${advice === 'up' ? 'Je bent klaar voor het volgende niveau.' : 'Ik raad aan om nog een week op dit niveau te blijven.'}<br>`;
-    const body = rv ? `<p style="white-space:pre-line;margin:6px 0">${esc(text)}</p>` : '';
-    const next = top ? 'Je zit op het hoogste niveau.' : `Volgend niveau ${state.level + 2} (${esc(N.ph)}): duurloop ${N.long} min en ${esc(TP.qDesc(N))}.`;
-    out.push(`<div class="alert prop">${head}${body}<span class="hint">${next}</span>
-      <div class="btns">${top ? '' : btn('up', 'Opschalen', 'up')}${btn('stay', 'Nog een week dit niveau', 'stay')}${state.level > 0 && (advice === 'down' || rv) ? btn('down', 'Een niveau terug', 'down') : ''}</div></div>`);
+    const btn = (step, label, k) => `<button class="${advice === k ? 'pri' : ''}" data-level="${step}">${label}</button>`;
+    out.push(`<div class="card"><h2>${rv ? 'Weekreview' : 'Voorstel voor deze week'}</h2><p style="white-space:pre-line">${esc(text)}</p>
+      <p class="hint">${top ? 'Je zit op het hoogste niveau.' : `Niveau ${state.level + 2}: duurloop ${N.long} min en ${esc(TP.qDesc(N))}.`}</p>
+      <div class="btns">${top ? '' : btn(1, 'Niveau omhoog', 'up')}${btn(0, 'Zelfde niveau', 'stay')}${state.level > 0 && (advice === 'down' || rv) ? btn(-1, 'Niveau terug', 'down') : ''}</div></div>`);
   }
+  const from = TP.add(t, -7), list = data.acts.filter(a => a.start_date_local.slice(0, 10) >= from && !a.icu_rpe);
+  if (list.length) out.push(`<div class="card"><h2>Hoe zwaar was het?</h2><p class="hint">1 = heel licht, 10 = maximaal</p>${list.map(a => `<div class="rpe"><span>${esc(a.name)}<br><span class="hint">${esc(longDate(a.start_date_local.slice(0, 10)))}</span></span>
+    <select data-act="${esc(a.id)}" id="rpe-${esc(a.id)}" aria-label="Zwaarte van ${esc(a.name)}"><option value="">Kies</option>${[...Array(10)].map((_, i) => `<option>${i + 1}</option>`).join('')}</select></div>`).join('')}</div>`);
+  for (const w of result.info) out.push(`<div class="card">${esc(w)}</div>`);
   if (!demo) {
     const ls = data.lastSync;
-    if (!ls) out.push('<div class="alert">Je iPhone heeft nog geen groepslessen doorgestuurd. Tot dan: lessen toevoegen met + crossfit.</div>');
-    else if (ls.slice(0, 10) < TP.add(t, -2)) out.push(`<div class="alert warn">Je iPhone stuurde je groepslessen het laatst door op ${esc(ls.replace('T', ' om '))}. Kijk de automatisering na.</div>`);
-  }
-  if (!out.length) out.push('<div class="alert">Alles in orde. Aanpassingen verschijnen hier en op de dag zelf, met de reden erbij.</div>');
-  $('alerts').innerHTML = out.join('');
-  $('up')?.addEventListener('click', () => changeLevel(1));
-  $('stay')?.addEventListener('click', () => changeLevel(0));
-  $('down')?.addEventListener('click', () => changeLevel(-1));
+    if (!ls) out.push('<div class="card">Je iPhone heeft nog geen groepslessen doorgestuurd. Voeg ze voorlopig zelf toe: tik in Week op een dag.</div>');
+    else if (ls.slice(0, 10) < TP.add(t, -2)) out.push(`<div class="card">Je iPhone stuurde je groepslessen het laatst door op ${esc(ls.replace('T', ' om '))}. Kijk de automatisering na.</div>`);
+  } else out.push('<div class="card"><h2>Dit is een voorbeeld</h2><p>Vul je API-sleutel in om je eigen plan te zien.</p><div class="btns"><button class="pri" data-settings>Instellingen openen</button></div></div>');
+  $('open').hidden = !out.length;
+  $('open').innerHTML = out.join('');
 }
 
 async function changeLevel(step) {
   state.level = Math.max(0, Math.min(state.level + step, TP.LEVELS.length - 1));
   state.levelWeek = TP.monday(data.t);
-  try { await saveState(); } catch (e) { status('Opslaan mislukt: ' + e.message); }
-  compute(); render(); if (!demo) run(true);
+  let bad = '';
+  try { await saveState(); } catch (e) { bad = 'Je keuze is niet opgeslagen: ' + e.message; }
+  compute(); render(); if (bad) fail(bad); else if (!demo) run(true);
 }
 
-const SCALES = { 'sc-fat': ['fatigue', 1, 5], 'sc-sor': ['soreness', 1, 5], 'sc-mot': ['motivation', 1, 5], 'sc-pain': ['pain', 0, 10] };
-function buildScales() {
-  for (const [id, [k, a, b]] of Object.entries(SCALES))
-    $(id).innerHTML = [...Array(b - a + 1)].map((_, i) => `<label><input type="radio" name="${k}" id="${k}-${a + i}" value="${a + i}"><span>${a + i}</span></label>`).join('');
-}
+// ---------- check-in ----------
+const SCALES = { 'sc-fat': ['fatigue', 1, 5], 'sc-sor': ['soreness', 1, 5], 'sc-mot': ['motivation', 1, 5], 'sc-pain': ['pain', 1, 10] };
+for (const [id, [k, a, b]] of Object.entries(SCALES))
+  $(id).innerHTML = [...Array(b - a + 1)].map((_, i) => `<label><input type="radio" name="${k}" id="${k}-${a + i}" value="${a + i}"><span>${a + i}</span></label>`).join('');
+const picked = k => +(document.querySelector(`input[name=${k}]:checked`)?.value ?? NaN);
+const painToggle = () => { $('painMore').hidden = picked('hurt') !== 1; };
 function renderCheck() {
-  const c = data.checks[data.t];
-  if (!c) return;
+  const c = data.checks[data.t], shut = !!c && !editing;
+  $('check').hidden = shut; $('editCheck').hidden = !shut; $('checkSum').hidden = !shut;
+  $('checkTitle').textContent = shut ? 'Check-in gedaan' : 'Hoe voel je je?';
+  if (!shut) return;
+  const loc = c.loc && c.loc !== '-' ? ` (${c.loc})` : '';
+  $('checkSum').textContent = `Vermoeidheid ${c.fatigue}, spierpijn ${c.soreness}, motivatie ${c.motivation}, ${c.pain ? `pijn ${c.pain}/10${loc}` : 'geen pijn'}`;
   for (const k of ['fatigue', 'soreness', 'motivation', 'pain']) { const e = $(`${k}-${c[k]}`); if (e) e.checked = true; }
+  $(c.pain ? 'hurt-1' : 'hurt-0').checked = true; painToggle();
   $('painLoc').value = c.loc && c.loc !== '-' ? c.loc : '';
-  $('checkMsg').textContent = 'Check-in van vandaag is opgeslagen. Je kunt hem aanpassen.';
 }
-
 async function saveCheck(ev) {
   ev.preventDefault();
-  const v = k => +(document.querySelector(`input[name=${k}]:checked`)?.value ?? NaN);
-  const c = { fatigue: v('fatigue'), soreness: v('soreness'), motivation: v('motivation'), pain: v('pain'), loc: $('painLoc').value || '-' };
-  if (Object.values(c).some(x => Number.isNaN(x))) { $('checkMsg').textContent = 'Kies bij elke vraag een waarde.'; return; }
-  const t = data.t;
-  data.checks[t] = c;
-  compute(); render();
-  if (demo) { $('checkMsg').textContent = 'Voorbeeld: het plan is aangepast, maar niets opgeslagen.'; return; }
+  const hurt = picked('hurt');
+  const c = { fatigue: picked('fatigue'), soreness: picked('soreness'), motivation: picked('motivation'), pain: hurt === 0 ? 0 : hurt === 1 ? picked('pain') : NaN, loc: (hurt === 1 && $('painLoc').value) || '-' };
+  const miss = Object.entries({ fatigue: 'vermoeidheid', soreness: 'spierpijn', motivation: 'motivatie', pain: 'pijn' }).filter(([k]) => Number.isNaN(c[k])).map(([, l]) => l);
+  if (miss.length) { $('checkMsg').textContent = `Vul nog in: ${miss.join(', ')}.`; return; }
+  const t = data.t, had = data.checks[t];
+  $('saveCheck').disabled = true;
   try {
-    const w = data.well.find(x => x.id === t) || {};
-    const rest = (w.comments || '').split('\n').filter(l => !l.startsWith('[tp]')).join('\n').trim();
-    const map = x => [1, 1, 2, 3, 4][x - 1];
-    await api(`${A()}/wellness/${t}`, 'PUT', { id: t, comments: (rest ? rest + '\n' : '') + TP.checkLine(c), fatigue: map(c.fatigue), soreness: map(c.soreness) });
-    $('checkMsg').textContent = 'Opgeslagen in intervals.icu. Het plan is aangepast.';
-    await run(true);
-  } catch (e) { $('checkMsg').textContent = 'Opslaan mislukt: ' + e.message; }
+    if (!demo) {
+      const w = data.well.find(x => x.id === t) || {};
+      const rest = (w.comments || '').split('\n').filter(l => !l.startsWith('[tp]')).join('\n').trim();
+      const map = x => [1, 1, 2, 3, 4][x - 1];
+      await api(`${A()}/wellness/${t}`, 'PUT', { id: t, comments: (rest ? rest + '\n' : '') + TP.checkLine(c), fatigue: map(c.fatigue), soreness: map(c.soreness) });
+    }
+    const before = JSON.stringify(result.days[0]);
+    data.checks[t] = c; editing = false; compute(); render();
+    $('checkMsg').textContent = JSON.stringify(result.days[0]) === before ? 'Je plan voor vandaag blijft zoals het is.' : 'Je plan voor vandaag is aangepast.';
+    if (!demo) await run(true);
+    $('hero').scrollIntoView({ block: 'nearest' });
+  } catch (e) { if (had) data.checks[t] = had; $('checkMsg').textContent = 'Niet opgeslagen: ' + e.message; }
+  $('saveCheck').disabled = false;
 }
 
-function renderRpe() {
-  const from = TP.add(data.t, -7);
-  const list = data.demo ? [] : (data.acts.length ? data.acts : []).filter(a => a.start_date_local.slice(0, 10) >= from && !a.icu_rpe);
-  $('rpe').innerHTML = list.length ? list.map(a => `<div><span>${esc(a.start_date_local.slice(8, 10) + '/' + a.start_date_local.slice(5, 7))} · ${esc(a.name)}</span>
-    <select data-act="${esc(a.id)}" aria-label="RPE voor ${esc(a.name)}"><option value="">RPE…</option>${[...Array(10)].map((_, i) => `<option>${i + 1}</option>`).join('')}</select></div>`).join('')
-    : '<p class="hint">Geen trainingen zonder RPE van de afgelopen week.</p>';
-}
-
-const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+// ---------- voortgang ----------
+const mmss = s => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function best5k() {
   const c = data.runs.filter(r => r.dist >= 4900 && r.dist <= 5600 && r.date >= TP.add(data.t, -60));
   return c.length ? Math.min(...c.map(r => r.min * 60 * 5000 / r.dist)) : null;
 }
 function renderProgress() {
-  const b = best5k(), cur = b ?? 37 * 60, start = 37 * 60, goal = 33 * 60;
+  const b = best5k(), start = 37 * 60, goal = 33 * 60, cur = b ?? start;
   const pct = Math.max(0, Math.min(100, (start - cur) / (start - goal) * 100));
-  const last28 = data.runs.filter(r => r.date >= TP.add(data.t, -27));
-  $('figs').innerHTML = [
-    [b ? mmss(b) : '37:00', b ? 'beste 5 km (60 dagen)' : 'startpunt 5 km'],
-    ['33:00', 'doel 5 km'],
-    [String(last28.length), 'lopen in 4 weken'],
-  ].map(([v, l]) => `<div class="fig"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
-  $('bar5').style.width = pct + '%';
+  $('goal').innerHTML = `<h2>${b ? 'Beste 5 km in 60 dagen' : 'Startpunt voor 5 km'}</h2><p class="n">${mmss(cur)}</p>
+    <p class="to">${!b ? 'Dit is een schatting. Je hebt nog geen 5 km gelopen.' : b <= goal ? 'Je doel van 33:00 is gehaald.' : `Nog ${mmss(b - goal)} te gaan`}</p>
+    <div class="bar"><i style="width:${pct}%"></i></div><div class="ends"><span>start 37:00</span><span>doel 33:00</span></div>`;
+  $('cnt').innerHTML = `<b>${data.runs.filter(r => r.date >= TP.add(data.t, -27)).length}</b> lopen in 4 weken`;
   draw();
   const pain21 = Object.entries(data.checks).some(([d, c]) => d >= TP.add(data.t, -20) && c.pain >= 3);
   const weeksOk = [0, 1, 2].every(i => { const m = TP.add(TP.monday(data.t), -7 * (i + 1)); return data.runs.filter(r => r.date >= m && r.date < TP.add(m, 7)).length >= 2; });
   const long40 = data.runs.some(r => r.date >= TP.add(data.t, -20) && r.min >= 40 && (r.rpe ?? 99) <= 5);
-  $('checks').innerHTML = [
-    [b != null && b <= goal, '5 km onder 33:00 gelopen'],
-    [weeksOk && !pain21, '3 weken 2× per week gelopen zonder pijn'],
-    [long40, 'duurloop van 40 min die makkelijk voelde (RPE ≤ 5)'],
-  ].map(([ok, l]) => `<li class="${ok ? 'ok' : ''}"><i></i><span>${esc(l)}</span></li>`).join('') +
-    (b != null && b <= goal && weeksOk && !pain21 && long40 ? '<li class="ok"><i></i><b>Klaar om te beginnen aan 10 km!</b></li>' : '');
+  const all = b != null && b <= goal && weeksOk && !pain21 && long40;
+  $('checks').innerHTML = [[b != null && b <= goal, '5 km onder 33:00 gelopen'], [weeksOk && !pain21, '3 weken na elkaar 2 keer gelopen, zonder pijn'], [long40, 'Duurloop van 40 min die makkelijk voelde (zwaarte 5 of minder)'], ...(all ? [[true, 'Klaar om te beginnen aan 10 km']] : [])]
+    .map(([ok, l]) => `<li class="${ok ? 'ok' : ''}"><i>${ok ? icon('check') : ''}</i><span>${esc(l)}<span class="hint">${ok ? '' : ' · nog niet'}</span></span></li>`).join('');
 }
-
 const chart = $('chart');
 function draw() {
-  if (!data) return;
-  const W = chart.clientWidth || 600, H = 220, P = { l: 44, r: 10, t: 10, b: 26 };
+  if (!data || !chart.clientWidth) return;
+  const W = chart.clientWidth, H = 200, P = { l: 44, r: 8, t: 12, b: 26 };
   const pts = data.runs.filter(r => r.dist >= 2000 && r.date >= TP.add(data.t, -90)).map(r => ({ d: TP.diff(TP.add(data.t, -90), r.date), p: r.min * 60 / (r.dist / 1000) }));
   const goal = 33 * 60 / 5, lo = Math.min(goal - 20, ...pts.map(p => p.p)), hi = Math.max(8.5 * 60, ...pts.map(p => p.p));
   const x = d => P.l + d / 90 * (W - P.l - P.r), y = p => P.t + (p - lo) / (hi - lo) * (H - P.t - P.b);
-  const ticks = [lo, (lo + hi) / 2, hi].map(v => `<text x="4" y="${y(v) + 4}" font-size="12" fill="currentColor" opacity=".7">${mmss(v)}</text>`).join('');
-  chart.innerHTML = `${ticks}<line x1="${P.l}" x2="${W - P.r}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--or)" stroke-width="2" stroke-dasharray="6 4"/>
-    <text x="${W - P.r}" y="${y(goal) - 6}" text-anchor="end" font-size="13" fill="var(--or)">doel 6:36/km</text>
-    ${pts.map(p => `<circle cx="${x(p.d)}" cy="${y(p.p)}" r="5" fill="var(--run)"/>`).join('')}
-    <text x="${P.l}" y="${H - 6}" font-size="12" fill="currentColor" opacity=".7">90 dagen geleden</text><text x="${W - P.r}" y="${H - 6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">vandaag</text>
-    ${pts.length ? '' : `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="14" fill="currentColor">Nog geen loopjes van 2 km of meer</text>`}`;
+  const tx = (x, y, s, a = 'start', c = 'var(--mute)') => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" fill="${c}">${s}</text>`;
+  const ticks = [7, 7.5, 8, 8.5].map(m => m * 60).filter(v => v < hi + 1);
+  chart.innerHTML = ticks.map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>` + tx(0, y(v) + 4, mmss(v))).join('') +
+    `<line x1="${P.l}" x2="${W - P.r}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="5 5"/>` + tx(P.l, y(goal) - 6, 'doel 6:36', 'start', 'var(--acc)') +
+    pts.map(p => `<circle cx="${x(p.d)}" cy="${y(p.p)}" r="5" fill="var(--run)"/>`).join('') +
+    tx(P.l, H - 4, '90 dagen geleden') + tx(W - P.r, H - 4, 'vandaag', 'end') +
+    (pts.length ? '' : tx(W / 2, H / 2, 'Nog geen loop van 2 km of meer', 'middle', 'var(--ink)'));
 }
 const ro = new ResizeObserver(draw); ro.observe(chart);
+
+// ---------- dagdetail ----------
+function dayHtml(date) {
+  const d = days.find(x => x.date === date); if (!d) return;
+  const hasCf = d.items.some(i => i.kind === 'cf'), manual = demo ? hasCf : data.events.some(e => e.external_id === 'tp-cf-' + date), isOff = (data.off || []).includes(date);
+  const btn = d.past ? '' : (!hasCf ? `<button data-cf="${date}">Crossfit toevoegen</button>` : manual ? `<button data-cfdel="${date}">Crossfit verwijderen</button>` : '') +
+    (isOff ? `<button data-offdel="${date}">Toch vrij</button>` : hasCf ? '' : `<button data-off="${date}">Ik ben niet vrij</button>`);
+  $('dayBody').innerHTML = `<div class="ch"><h2 id="dayTitle">${esc(cap(longDate(date)))}</h2><button class="ico" data-close aria-label="Sluiten">${icon('x')}</button></div>` +
+    (d.why.length ? `<p class="reason">${d.why.map(esc).join('<br>')}</p>` : '') +
+    itemsOf(d).map(it => { const x = describe(it, d); return `<div class="item"><div class="it">${kicon(it.kind)}<b>${esc(x.name)}</b></div><p class="hint">${esc(x.meta)}</p>${x.text ? `<div class="c-${KIND[it.kind][1]}">${profile(x.text)}</div>${stepsHtml(x.text)}` : ''}</div>`; }).join('') +
+    (btn ? `<div class="btns">${btn}</div>` : '') + '<p class="hint" id="dayMsg" role="status"></p>';
+}
+function showDay(date) { openDay = date; dayHtml(date); $('dayDlg').showModal(); $('dayDlg').scrollTop = 0; }
+
+async function editDay(b) {
+  const { cf, cfdel, off, offdel } = b.dataset, d = cf || cfdel || off || offdel;
+  if (!d) return;
+  if (demo) {
+    if (cf) data.cf.push(d); if (cfdel) data.cf = data.cf.filter(x => x !== d);
+    data.off = data.off || []; if (off) data.off.push(d); if (offdel) data.off = data.off.filter(x => x !== d);
+    compute(); render(); $('dayMsg').textContent = 'Je plan is aangepast.'; return;
+  }
+  try {
+    b.disabled = true; $('dayMsg').textContent = 'Opslaan…';
+    if (off) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-off-' + d, category: 'NOTE', name: 'Niet vrij', start_date_local: d + 'T00:00:00', description: 'Geen training plannen (trainingsplan-app).' }]);
+    else if (offdel) { const ids = data.events.filter(x => x.external_id === 'tp-off-' + d || (x.start_date_local.startsWith(d) && /niet vrij|niet beschikbaar/i.test(x.name || ''))).map(x => ({ id: x.id })); if (ids.length) await api(`${A()}/events/bulk-delete`, 'PUT', ids); }
+    else if (cf) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-cf-' + d, category: 'NOTE', name: 'Crossfit The Flock', start_date_local: d + 'T00:00:00', description: 'Manueel toegevoegd in de trainingsplan-app.' }]);
+    else { const e = data.events.find(x => x.external_id === 'tp-cf-' + d); if (e) await api(`${A()}/events/bulk-delete`, 'PUT', [{ id: e.id }]); }
+    await run(true);
+    if ($('dayMsg')) $('dayMsg').textContent = $('err').hidden ? 'Je plan is aangepast.' : 'Bijwerken mislukt. Zie Vandaag.';
+  } catch (e) { $('dayMsg').textContent = 'Mislukt: ' + e.message; b.disabled = false; }
+}
 
 // ---------- instellingen ----------
 function openSettings() {
@@ -714,39 +869,41 @@ $('setForm').addEventListener('submit', async ev => {
       state = d.st || { start, level: 0, levelWeek: TP.monday(start) };
       state.start = start; await saveState();
       await run(true);
-    } catch (e) { status('Mislukt: ' + e.message + '. Klopt je API-sleutel?'); }
+    } catch (e) { fail(e.message + '. Klopt je API-sleutel?'); }
   } else run(false);
 });
 
-// ---------- knoppen ----------
+// ---------- bediening ----------
+let week = 0;
+function show(tab) {
+  for (const p of ['today', 'week', 'prog']) $('p-' + p).classList.toggle('on', p === tab);
+  for (const b of document.querySelectorAll('nav button')) b.dataset.tab === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+}
+function setWeek(w) { week = w; [0, 1].forEach(i => { $('w' + i).setAttribute('aria-pressed', i === w); $('board').children[i]?.classList.toggle('on', i === w); }); }
+document.querySelector('nav').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) { show(b.dataset.tab); scrollTo(0, 0); } });
+$('w0').addEventListener('click', () => setWeek(0));
+$('w1').addEventListener('click', () => setWeek(1));
 $('openSet').addEventListener('click', openSettings);
 $('refresh').addEventListener('click', () => run(true));
 $('check').addEventListener('submit', saveCheck);
-$('board').addEventListener('click', async ev => {
-  const b = ev.target.closest('button'); if (!b) return;
-  const { cf, cfdel, off, offdel } = b.dataset, d = cf || cfdel || off || offdel;
-  if (!d) return;
-  if (demo) {
-    if (cf) data.cf.push(d); if (cfdel) data.cf = data.cf.filter(x => x !== d);
-    data.off = data.off || []; if (off) data.off.push(d); if (offdel) data.off = data.off.filter(x => x !== d);
-    compute(); render(); return;
-  }
-  try {
-    b.disabled = true;
-    if (off) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-off-' + d, category: 'NOTE', name: 'Niet vrij', start_date_local: d + 'T00:00:00', description: 'Geen training plannen (trainingsplan-app).' }]);
-    else if (offdel) { const ids = data.events.filter(x => x.external_id === 'tp-off-' + d || (x.start_date_local.startsWith(d) && /niet vrij|niet beschikbaar/i.test(x.name || ''))).map(x => ({ id: x.id })); if (ids.length) await api(`${A()}/events/bulk-delete`, 'PUT', ids); }
-    else if (cf) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-cf-' + d, category: 'NOTE', name: 'Crossfit The Flock', start_date_local: d + 'T00:00:00', description: 'Manueel toegevoegd in de trainingsplan-app.' }]);
-    else { const e = data.events.find(x => x.external_id === 'tp-cf-' + d); if (e) await api(`${A()}/events/bulk-delete`, 'PUT', [{ id: e.id }]); }
-    await run(true);
-  } catch (e) { status('Mislukt: ' + e.message); b.disabled = false; }
-});
-$('rpe').addEventListener('change', async ev => {
+$('check').addEventListener('change', painToggle);
+$('editCheck').addEventListener('click', () => { editing = true; $('checkMsg').textContent = ''; renderCheck(); });
+$('board').addEventListener('click', ev => { const b = ev.target.closest('[data-day]'); if (b) showDay(b.dataset.day); });
+$('tomorrow').addEventListener('click', () => showDay($('tomorrow').dataset.day));
+$('dayDlg').addEventListener('click', ev => { if (ev.target === $('dayDlg') || ev.target.closest('[data-close]')) return $('dayDlg').close(); const b = ev.target.closest('button'); if (b) editDay(b); });
+$('open').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if ('settings' in b.dataset) return openSettings(); b.disabled = true; changeLevel(+b.dataset.level); });
+$('open').addEventListener('change', async ev => {
   const s = ev.target.closest('select[data-act]'); if (!s || !s.value) return;
-  try { await api(`/activity/${encodeURIComponent(s.dataset.act)}`, 'PUT', { icu_rpe: +s.value }); s.closest('div').remove(); }
-  catch (e) { status('RPE opslaan mislukt: ' + e.message); }
+  try {
+    if (!demo) await api(`/activity/${encodeURIComponent(s.dataset.act)}`, 'PUT', { icu_rpe: +s.value });
+    const a = data.acts.find(x => String(x.id) === s.dataset.act); if (a) a.icu_rpe = +s.value;
+    renderOpen();
+  } catch (e) { fail('Zwaarte niet opgeslagen: ' + e.message); }
 });
+function clean() { editing = false; $('check').reset(); painToggle(); $('checkMsg').textContent = ''; }
+// Blijft de app open tot de volgende dag, dan haalt ze het nieuwe plan op.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && data && data.t !== today()) { clean(); run(true); } });
 
-buildScales();
 run(true);
 }
 </script>
