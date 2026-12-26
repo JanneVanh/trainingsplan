@@ -82,6 +82,16 @@ details[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
 .steps .in{padding-left:18px}
 .steps .rep{font-weight:700}
 
+.dids{display:grid;gap:8px;margin-top:16px}
+.did{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;text-align:left}
+.did i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center}
+.did i svg.i{width:14px;height:14px;stroke-width:3.5}
+.did[aria-pressed=true]{background:var(--soft)}
+.hero .did{background:none;border-color:#ffffff80;color:#fff}
+.hero .did[aria-pressed=true]{background:#fff;border-color:#fff;color:#12388f}
+.hero details+.dids{margin-top:24px}
+dialog .did{margin-top:12px}
+
 .ch{display:flex;align-items:center;justify-content:space-between;gap:12px}
 fieldset{border:0;padding:0;margin:16px 0 0}
 legend{font-weight:600;padding:0;margin-bottom:6px}
@@ -353,11 +363,13 @@ function checkLine(c) { return `[tp] pijn=${c.pain} plek=${c.loc || '-'} verm=${
 const RUNS = ['easy', 'long', 'q', 'test'];
 
 /*
- o = { today, level, cf:[datums], sport:{datum:naam}, runs:[{date,min}], check:{...}|null, painYesterday:number|null, flags:[...], horizon }
+ o = { today, level, cf:[datums], sport:{datum:naam}, runs:[{date,min,kind?}], ankle:[datums waarop de enkelroutine gedaan is], check:{...}|null, painYesterday:number|null, flags:[...], horizon }
  Plant de komende dagen rond de crossfitlessen en past vandaag aan op basis van check-in en signalen.
 */
 function plan(o) {
-  const H = o.horizon || 7, sport = o.sport || {}, les = new Set(o.cf || []), cf = new Set([...les, ...Object.keys(sport)]), off = new Set(o.off || []), L = lvl(o.level), runs = o.runs || [];
+  const H = o.horizon || 7, sport = o.sport || {}, les = new Set(o.cf || []), cf = new Set([...les, ...Object.keys(sport)]), off = new Set(o.off || []), L = lvl(o.level), runs = o.runs || [], ankle = o.ankle || [];
+  // Een zelf aangevinkte loop kent zijn soort; bij een opname van het horloge telt de duur.
+  const isLong = r => r.kind ? r.kind === 'long' : r.min >= 0.8 * L.long;
   const days = [], byDate = {}, warn = [];
   // Intern altijd volle weken plannen (tot en met zondag), zodat de laatste week niet afgekapt wordt.
   const full = diff(o.today, add(monday(add(o.today, H - 1)), 6)) + 1;
@@ -376,10 +388,10 @@ function plan(o) {
     const plannable = wdays.filter(d => byDate[d] && !(d === o.today && ranToday));
     const avail = d => plannable.includes(d) && !isCf(d) && !off.has(d) && !runDates.has(d);
     const done = runs.filter(r => r.date >= m && r.date <= add(m, 6) && r.date <= o.today);
-    const longDone = done.some(r => r.min >= 0.8 * L.long);
+    const longDone = done.some(isLong);
     let need = Math.max(0, 2 - done.length);
     const put = (d, kind, why) => { byDate[d].items.push({ kind }); runDates.add(d); if (why) byDate[d].why.push(why); };
-    let longDate = done.find(r => r.min >= 0.8 * L.long)?.date || null;
+    let longDate = done.find(isLong)?.date || null;
 
     if (need > 0 && !longDone) {
       const weekend = [6, 5].map(i => wdays[i]).filter(avail);
@@ -399,17 +411,19 @@ function plan(o) {
       }
     }
     // Enkelroutine: 2–3× per week op dagen zonder loop en zonder crossfit.
-    const target = plannable.length >= 5 ? 3 : plannable.length >= 3 ? 2 : plannable.length ? 1 : 0;
+    // Wat al gedaan is telt mee; een gemiste routine schuift door naar de eerstvolgende geschikte dag.
+    const left = plannable.filter(d => !ankle.includes(d)), nearDone = d => ankle.some(a => Math.abs(diff(a, d)) < 2);
+    const target = Math.min(left.length >= 5 ? 3 : left.length >= 3 ? 2 : left.length ? 1 : 0, Math.max(0, 3 - ankle.filter(a => monday(a) === m).length));
     const chosen = [];
-    for (const d of plannable) {
+    for (const d of left) {
       if (chosen.length >= target) break;
-      if (isCf(d) || off.has(d) || byDate[d].items.some(i => RUNS.includes(i.kind) || i.kind === 'done')) continue;
+      if (nearDone(d) || isCf(d) || off.has(d) || byDate[d].items.some(i => RUNS.includes(i.kind) || i.kind === 'done')) continue;
       if (chosen.some(c => Math.abs(diff(c, d)) < 2)) continue;
       chosen.push(d);
     }
-    for (const d of plannable) {
+    for (const d of left) {
       if (chosen.length >= target) break;
-      if (!chosen.includes(d) && byDate[d].items.some(i => i.kind === 'easy')) chosen.push(d);
+      if (!chosen.includes(d) && !nearDone(d) && byDate[d].items.some(i => i.kind === 'easy')) chosen.push(d);
     }
     for (const d of chosen) byDate[d].items.push({ kind: 'ankle' });
   }
@@ -505,19 +519,21 @@ function shape(events, acts, well) {
   const latest = cfs.reduce((m, e) => stamp(e) > m ? stamp(e) : m, '');
   const from = latest.slice(0, 10), till = from && TP.add(from, 14);
   const stale = cfs.filter(e => { if (e.external_id === 'tp-cfs-sync') return false; const d = e.start_date_local.slice(0, 10); return stamp(e) < latest && d >= from && d <= till; });
-  const cf = new Set(), off = new Set(), sport = {};
+  const cf = new Set(), off = new Set(), sport = {}, marks = {};
   for (const e of events) {
     const id = e.external_id || '';
     if (stale.includes(e) || id === 'tp-cfs-sync') continue;
+    // Afgevinkte trainingen: notitie tp-state-done-<datum> (valt onder tp-state zodat de synchronisatie ervan afblijft).
+    if (id.startsWith('tp-state-done-')) { try { marks[id.slice(14)] = JSON.parse(e.description) || {}; } catch {} continue; }
     if (id.startsWith('tp-cf-sport-')) { sport[e.start_date_local.slice(0, 10)] = e.name || 'Andere sport'; continue; }
     if (id.startsWith('tp-off-') || /niet vrij|niet beschikbaar/i.test(e.name || '')) { off.add(e.start_date_local.slice(0, 10)); continue; }
     if (id.startsWith('tp-') && !id.startsWith('tp-cf')) continue;
     if (id.startsWith('tp-cf') || isCfName(e.name)) cf.add(e.start_date_local.slice(0, 10));
   }
-  for (const a of acts) if (/HIIT|HighIntensity|Crossfit|WeightTraining/i.test(a.type || '') || isCfName(a.name)) cf.add(a.start_date_local.slice(0, 10));
+  for (const a of acts) if (isCfAct(a)) cf.add(a.start_date_local.slice(0, 10));
   const runs = acts.filter(a => RUNTYPES.includes(a.type)).map(a => ({ id: a.id, date: a.start_date_local.slice(0, 10), min: (a.moving_time || 0) / 60, dist: a.distance || 0, hr: a.average_heartrate, rpe: a.icu_rpe, name: a.name }));
   const checks = {}; for (const w of well) { const c = TP.parseCheck(w.comments); if (c) checks[w.id] = c; }
-  return { events, acts, well, st, cf: [...cf], sport, off: [...off], runs, checks, t, stale };
+  return { events, acts, well, st, cf: [...cf], sport, marks, off: [...off], runs, checks, t, stale };
 }
 
 async function fetchAll() {
@@ -544,16 +560,76 @@ function sampleData() {
   const acts = [{ id: last.id, name: last.name, type: 'Run', start_date_local: last.date + 'T09:30:00' }];
   const well = [...Array(30)].map((_, i) => ({ id: TP.add(t, i - 29), hrv: 48 + (i % 5), restingHR: 56 }));
   const events = [{ id: 'r', external_id: 'tp-review-' + m, start_date_local: m + 'T00:00:00', description: 'Je liep vorige week twee keer, zonder pijn. De lopen voelden makkelijk aan en je HRV ligt in je normale zone. Je kunt een niveau hoger.\n\n[tp-review] {"week":"' + m + '","advice":"up"}' }];
-  return { events, acts, well, st: { start: TP.add(m, -35), level: 4, levelWeek: TP.add(m, -7) }, cf, sport: {}, off: [], runs, checks, t };
+  return { events, acts, well, st: { start: TP.add(m, -35), level: 4, levelWeek: TP.add(m, -7) }, cf, sport: {}, marks: Object.fromEntries(cf.filter(d => d < t).map(d => [d, { cf: 1 }])), off: [], runs, checks, t };
+}
+
+// ---------- gedaan of niet ----------
+const CFTYPE = /HIIT|HighIntensity|Crossfit|WeightTraining/i;
+const groupOf = k => ({ easy: 'sessie', long: 'sessie', q: 'sessie', test: 'sessie', row: 'sessie', done: 'sessie', ankle: 'ankle', cf: 'cf', sport: 'sport' })[k];
+const isCfAct = a => CFTYPE.test(a.type || '') || isCfName(a.name);
+// Opgenomen door het horloge: dan hoeft er niets afgevinkt te worden.
+function recorded(date, kind) {
+  const on = f => data.acts.some(a => a.start_date_local.slice(0, 10) === date && f(a));
+  if (kind === 'cf') return on(isCfAct);
+  if (kind === 'row') return on(a => a.type === 'Rowing');
+  if (kind === 'sport') return on(a => !RUNTYPES.includes(a.type) && !isCfAct(a) && !['Rowing', 'Walk'].includes(a.type));
+  return kind !== 'ankle' && data.recs.some(r => r.date === date);
+}
+const isDone = (date, kind) => !!data.marks[date]?.[groupOf(kind)] || recorded(date, kind);
+const withDone = (it, date) => groupOf(it.kind) ? { ...it, date, rec: recorded(date, it.kind), ok: it.kind === 'done' || isDone(date, it.kind) } : it;
+// Voorbije dag: wat gepland stond en wat er echt gebeurd is.
+function pastItems(date) {
+  const items = [], ev = k => data.events.find(e => e.external_id === `tp-${date}-${k}`), runs = data.runs.filter(r => r.date === date), s = ev('sessie');
+  if (data.cf.includes(date)) items.push({ kind: 'cf' });
+  if (data.sport[date]) items.push({ kind: 'sport', name: data.sport[date] });
+  for (const r of runs) items.push({ kind: 'done', min: Math.round(r.min) });
+  if (s && !runs.length) items.push({ kind: /^Duurloop/.test(s.name) ? 'long' : /^Kwaliteit/.test(s.name) ? 'q' : /^5 km/.test(s.name) ? 'test' : /^Roeien/.test(s.name) ? 'row' : 'easy', ev: s });
+  if (ev('ankle') || data.marks[date]?.ankle) items.push({ kind: 'ankle' });
+  return items.map(it => withDone(it, date));
+}
+function todayItems(d) {
+  const t = d.date, items = [...d.items], has = k => items.some(i => i.kind === k), c = data.checks[t];
+  // Na de loop blijft een geplande enkelroutine van vandaag staan, en een gedane blijft zichtbaar.
+  if (!has('ankle') && (data.marks[t]?.ankle || (has('done') && !(c && c.pain >= 3) && data.events.some(e => e.external_id === `tp-${t}-ankle`)))) items.push({ kind: 'ankle' });
+  return items.map(it => withDone(it.kind === 'done' ? { ...it, min: Math.round(data.runs.find(r => r.date === t).min) } : it, t));
+}
+const labelOf = it => ({ ankle: 'Enkelroutine', cf: 'Crossfit', row: 'Roeien', sport: it.name })[it.kind] || 'Loop';
+const doneBtn = it => !groupOf(it.kind) || it.rec || !it.date || it.date > data.t ? '' :
+  `<button class="did" data-done="${it.date}" data-kind="${it.kind}" data-min="${it.ev ? Math.round((it.ev.moving_time || 0) / 60) : it.min || TP.workout(it, result.L).min}" aria-pressed="${it.ok}"><i>${it.ok ? icon('check') : ''}</i>${esc(labelOf(it))} ${it.ok ? 'gedaan' : 'afvinken'}</button>`;
+const markEvent = (date, m) => ({ external_id: 'tp-state-done-' + date, category: 'NOTE', name: 'Afgevinkt in de trainingsplan-app', start_date_local: date + 'T00:00:00', description: JSON.stringify(m) });
+async function setMark(date, group, val) {
+  const m = { ...data.marks[date] }; if (val) m[group] = val; else delete m[group];
+  if (!demo) {
+    const e = data.events.find(x => x.external_id === 'tp-state-done-' + date);
+    if (Object.keys(m).length) await api(`${A()}/events/bulk?upsert=true`, 'POST', [markEvent(date, m)]);
+    else if (e) await api(`${A()}/events/bulk-delete`, 'PUT', [{ id: e.id }]);
+  }
+  data.marks[date] = m;
+}
+async function toggleDone(b) {
+  const { done: date, kind, min } = b.dataset, group = groupOf(kind), on = b.getAttribute('aria-pressed') !== 'true';
+  const say = m => { if ($('dayDlg').open) $('dayMsg').textContent = m; };
+  for (const x of document.querySelectorAll('[data-done]')) x.disabled = true;
+  try {
+    say('Opslaan…');
+    await setMark(date, group, on && (group === 'sessie' ? { kind, min: +min } : 1));
+    if (demo) { compute(); render(); } else await run(true);
+    say($('err').hidden ? (on ? 'Aangeduid als gedaan.' : 'Niet meer aangeduid als gedaan.') : 'Bijwerken mislukt. Zie Vandaag.');
+  } catch (e) { render(); if ($('dayDlg').open) say('Niet opgeslagen: ' + e.message); else fail('Niet opgeslagen: ' + e.message); }
 }
 
 // ---------- plannen ----------
 function compute() {
   const t = data.t;
+  data.recs ??= data.runs;
+  data.runs = [...data.recs, ...Object.entries(data.marks).filter(([d, m]) => m.sessie && m.sessie.kind !== 'row' && d <= t && !data.recs.some(r => r.date === d)).map(([date, m]) => ({ id: 'm' + date, date, min: m.sessie.min || 0, dist: 0, kind: m.sessie.kind }))];
+  // Niet afgevinkt = niet gedaan: een gemiste les van gisteren houdt vandaag dus niets tegen.
+  const cf = data.cf.filter(d => d >= t || isDone(d, 'cf')), sport = Object.fromEntries(Object.entries(data.sport).filter(([d]) => d >= t || isDone(d, 'sport')));
+  const ankle = Object.keys(data.marks).filter(d => data.marks[d].ankle && d <= t);
   const c = data.checks[t] || null, cy = data.checks[TP.add(t, -1)];
   // Plan tot en met zondag van volgende week, zodat het bord twee volle weken (ma–zo) toont.
   const H = TP.diff(t, TP.add(TP.monday(t), 13)) + 1;
-  result = TP.plan({ today: t, horizon: H, level: state.level, cf: data.cf, sport: data.sport, off: data.off || [], runs: data.runs, check: c, painYesterday: cy ? cy.pain : null, flags: TP.flags(data.well, t) });
+  result = TP.plan({ today: t, horizon: H, level: state.level, cf, sport, ankle, off: data.off || [], runs: data.runs, check: c, painYesterday: cy ? cy.pain : null, flags: TP.flags(data.well, t) });
 }
 
 async function sync() {
@@ -563,7 +639,7 @@ async function sync() {
   const want = TP.toEvents(result).filter(e => !(ranToday && e.start_date_local.startsWith(t)));
   const keep = new Set(want.map(e => e.external_id));
   const mine = data.events.filter(e => (e.external_id || '').startsWith('tp-') && !/^tp-(cf|state|off|review)/.test(e.external_id));
-  const old = mine.filter(e => { const d = e.start_date_local.slice(0, 10); return d >= t && d <= horizonEnd && !keep.has(e.external_id) && !(ranToday && d === t); });
+  const old = mine.filter(e => { const d = e.start_date_local.slice(0, 10); return d >= t && d <= horizonEnd && !keep.has(e.external_id) && !(ranToday && d === t) && !(d === t && data.marks[t]?.ankle && e.external_id.endsWith('-ankle')); });
   const same = (a, b) => a.name === b.name && (a.description || '') === b.description && a.start_date_local === b.start_date_local && (a.type || null) === (b.type || null) && a.category === b.category;
   const changed = want.filter(w => { const e = mine.find(x => x.external_id === w.external_id); return !e || !same(e, w); });
   old.push(...(data.stale || []));
@@ -658,10 +734,11 @@ function profile(text) {
   return out.length < 2 ? '' : `<div class="prof${out.some(x => x[1] > 2) ? '' : ' low'}" role="img" aria-label="Verloop van de training: hoger is zwaarder">${out.map(([m, z]) => `<i class="${z > 2 ? 'hi' : z > 1 ? 'mid' : ''}" style="flex:${m} 1 0;height:${[0, 22, 48, 74, 100, 100][z]}%"></i>`).join('')}</div>`;
 }
 function describe(it, d) {
+  if (it.ev) { const min = Math.round((it.ev.moving_time || 0) / 60); return { name: it.ev.name.replace(/^Kwaliteit: /, '').replace(/ \(zone \d\)/, '').replace(/ \d+ min$/, '').replace(/^./, c => c.toUpperCase()), dur: min + ' min', meta: min + ' min', text: it.ev.description || '' }; }
   const w = TP.workout(it, result.L), dw = d.dow, part = dw >= 5 ? 'voormiddag' : dw === 0 ? 'overdag' : 'avond';
   if (it.kind === 'cf') return { name: 'Crossfit', dur: '1 uur', meta: 'Groepsles · 1 uur' };
   if (it.kind === 'sport') return { name: it.name, dur: '', meta: 'Andere sport' };
-  if (it.kind === 'done') return { name: 'Loop gedaan', dur: it.min ? it.min + ' min' : '', meta: it.min ? it.min + ' min' : 'Goed gedaan. Details staan in intervals.icu.' };
+  if (it.kind === 'done') return { name: 'Loop gedaan', dur: it.min ? it.min + ' min' : '', meta: it.rec ? `${it.min} min · opgenomen met je horloge` : 'Zelf afgevinkt' };
   if (it.kind === 'off') return { name: 'Niet vrij', dur: '', meta: 'Geen training gepland' };
   if (it.kind === 'rest') return { name: 'Rust', dur: '', meta: it.reason || 'Rust is ook training.' };
   if (it.kind === 'ankle') return { name: 'Enkelroutine', dur: '10 min', meta: '10 min · thuis', text: w.text };
@@ -679,17 +756,12 @@ function render() {
   const planned = Object.fromEntries(result.days.map(d => [d.date, d]));
   days = [...Array(14)].map((_, i) => {
     const date = TP.add(mon, i);
-    if (planned[date]) return planned[date];
-    // Voorbije dagen van deze week: wat er echt gebeurd is.
-    const items = [];
-    if (data.cf.includes(date)) items.push({ kind: 'cf' });
-    if (data.sport[date]) items.push({ kind: 'sport', name: data.sport[date] });
-    for (const r of data.runs.filter(r => r.date === date)) items.push({ kind: 'done', min: Math.round(r.min) });
-    return { date, dow: TP.dow(date), items, why: [], past: true };
+    if (planned[date]) return date === t ? { ...planned[date], items: todayItems(planned[date]) } : planned[date];
+    return { date, dow: TP.dow(date), items: pastItems(date), why: [], past: true };
   });
   $('board').innerHTML = [0, 1].map(w => `<div class="wk${w === week ? ' on' : ''}"><h2>${w ? 'Volgende week' : 'Deze week'}</h2><div class="days">${days.slice(w * 7, w * 7 + 7).map(d => {
-    const its = itemsOf(d), first = describe(its[0], d);
-    return `<button class="day${d.date === t ? ' today' : ''}${d.past ? ' past' : ''}" data-day="${d.date}"><span class="dt">${TP.DAYS[d.dow]}<b>${+d.date.slice(8)}</b></span><span class="its">${its.map((it, i) => `<span class="it${i ? ' sec' : ''}">${kicon(it.kind)}<b>${esc(describe(it, d).name)}</b></span>`).join('')}</span><span class="dur">${esc(first.dur)}</span></button>`;
+    const its = itemsOf(d), first = describe(its[0], d), miss = it => d.past && it.ok === false;
+    return `<button class="day${d.date === t ? ' today' : ''}${d.past ? ' past' : ''}" data-day="${d.date}"><span class="dt">${TP.DAYS[d.dow]}<b>${+d.date.slice(8)}</b></span><span class="its">${its.map((it, i) => `<span class="it${i ? ' sec' : ''}">${it.ok ? icon('check', 'c-' + KIND[it.kind][1]) : kicon(it.kind)}<b>${esc(describe(it, d).name)}${i && miss(it) ? ': niet gedaan' : ''}</b></span>`).join('')}</span><span class="dur">${miss(its[0]) ? 'niet gedaan' : esc(first.dur)}</span></button>`;
   }).join('')}</div></div>`).join('');
   renderToday(); renderOpen(); renderCheck(); renderProgress();
   if ($('dayDlg').open && openDay) dayHtml(openDay);
@@ -700,7 +772,8 @@ function renderToday() {
   const more = (x, label) => x.text ? `<details><summary>${label}</summary>${stepsHtml(x.text)}</details>` : '';
   $('hero').innerHTML = `<p class="when">Vandaag, ${esc(longDate(d.date))}</p><p class="big">${esc(m.name)}</p><p class="meta">${esc(m.meta)}</p>${m.text ? profile(m.text) : ''}` +
     (d.why.length ? `<p class="why">${d.why.map(esc).join('<br>')}</p>` : '') + more(m, its[0].kind === 'ankle' ? 'Oefeningen bekijken' : 'Stappen bekijken') +
-    its.slice(1).map(it => { const x = describe(it, d); return more(x, `Ook vandaag: ${esc(x.name.toLowerCase())}, ${esc(x.dur)}`) || `<p class="why">Ook vandaag: ${esc(x.name.toLowerCase())}</p>`; }).join('');
+    its.slice(1).map(it => { const x = describe(it, d); return more(x, `Ook vandaag: ${esc(x.name.toLowerCase())}, ${esc(x.dur)}`) || `<p class="why">Ook vandaag: ${esc(x.name.toLowerCase())}</p>`; }).join('') +
+    (b => b && `<div class="dids">${b}</div>`)(its.map(doneBtn).join(''));
   $('warns').hidden = !result.warn.length;
   $('warns').className = 'warn';
   $('warns').innerHTML = icon('alert') + `<div>${result.warn.map(w => `<p>${esc(w)}</p>`).join('')}</div>`;
@@ -727,6 +800,9 @@ function renderOpen() {
       <p class="hint">${top ? 'Je zit op het hoogste niveau.' : `Niveau ${state.level + 2}: duurloop ${N.long} min en ${esc(TP.qDesc(N))}.`}</p>
       <div class="btns">${top ? '' : btn(1, 'Niveau omhoog', 'up')}${btn(0, 'Zelfde niveau', 'stay')}${state.level > 0 && (advice === 'down' || rv) ? btn(-1, 'Niveau terug', 'down') : ''}</div></div>`);
   }
+  // Vergeten af te vinken? Gisteren één keer navragen, ook op maandag als zondag uit de weekweergave verdwenen is.
+  const y = TP.add(t, -1), missed = y >= state.start && LS('tp.seen') !== y ? pastItems(y).filter(i => i.ok === false) : [];
+  if (missed.length) out.push(`<div class="card"><h2>Gisteren niet afgevinkt</h2><p class="hint">Heb je dit toch gedaan? Vink het dan af.</p><div class="dids">${missed.map(doneBtn).join('')}</div><div class="btns"><button data-seen="${y}">Niet gedaan</button></div></div>`);
   const from = TP.add(t, -7), list = data.acts.filter(a => a.start_date_local.slice(0, 10) >= from && !a.icu_rpe);
   if (list.length) out.push(`<div class="card"><h2>Hoe zwaar was het?</h2><p class="hint">1 = heel licht, 10 = maximaal</p>${list.map(a => `<div class="rpe"><span>${esc(a.name)}<br><span class="hint">${esc(longDate(a.start_date_local.slice(0, 10)))}</span></span>
     <select data-act="${esc(a.id)}" id="rpe-${esc(a.id)}" aria-label="Zwaarte van ${esc(a.name)}"><option value="">Kies</option>${[...Array(10)].map((_, i) => `<option>${i + 1}</option>`).join('')}</select></div>`).join('')}</div>`);
@@ -831,7 +907,7 @@ function dayHtml(date) {
     (isOff ? `<button data-offdel="${date}">Toch vrij</button>` : hasCf || sp ? '' : `<button data-off="${date}">Ik ben niet vrij</button>`));
   $('dayBody').innerHTML = `<div class="ch"><h2 id="dayTitle">${esc(cap(longDate(date)))}</h2><button class="ico" data-close aria-label="Sluiten">${icon('x')}</button></div>` +
     (d.why.length ? `<p class="reason">${d.why.map(esc).join('<br>')}</p>` : '') +
-    itemsOf(d).map(it => { const x = describe(it, d); return `<div class="item"><div class="it">${kicon(it.kind)}<b>${esc(x.name)}</b></div><p class="hint">${esc(x.meta)}</p>${x.text ? `<div class="c-${KIND[it.kind][1]}">${profile(x.text)}</div>${stepsHtml(x.text)}` : ''}</div>`; }).join('') +
+    itemsOf(d).map(it => { const x = describe(it, d); return `<div class="item"><div class="it">${kicon(it.kind)}<b>${esc(x.name)}</b></div><p class="hint">${esc(x.meta)}${d.past && it.ok === false ? ' · niet gedaan' : ''}</p>${x.text ? `<div class="c-${KIND[it.kind][1]}">${profile(x.text)}</div>${stepsHtml(x.text)}` : ''}${doneBtn(it)}</div>`; }).join('') +
     `<div class="btns">${btn}</div>` + (sp ? '' : `<form class="sport" id="sportForm" hidden><h3>Welke sport?</h3><div class="btns">${['Padel', 'Tennis', 'Fietsen', 'Zwemmen'].map(n => `<button type="button" data-sport="${date}" data-name="${n}">${n}</button>`).join('')}</div>
       <label for="sportName">Iets anders</label><div class="own"><input type="text" id="sportName" maxlength="40" autocomplete="off"><button class="pri">Toevoegen</button></div></form>`) + '<p class="hint" id="dayMsg" role="status"></p>';
 }
@@ -842,7 +918,7 @@ async function editDay(b) {
   if (!d) return;
   if (demo) {
     if (cf) data.cf.push(d); if (cfdel) data.cf = data.cf.filter(x => x !== d);
-    if (sport) data.sport[d] = name; if (spdel) delete data.sport[d];
+    if (sport) { data.sport[d] = name; if (d < data.t) await setMark(d, 'sport', 1); } if (spdel) { delete data.sport[d]; await setMark(d, 'sport'); } if (cfdel) await setMark(d, 'cf');
     data.off = data.off || []; if (off) data.off.push(d); if (offdel) data.off = data.off.filter(x => x !== d);
     compute(); render(); $('dayMsg').textContent = 'Je plan is aangepast.'; return;
   }
@@ -851,8 +927,8 @@ async function editDay(b) {
     if (off) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-off-' + d, category: 'NOTE', name: 'Niet vrij', start_date_local: d + 'T00:00:00', description: 'Geen training plannen (trainingsplan-app).' }]);
     else if (offdel) { const ids = data.events.filter(x => x.external_id === 'tp-off-' + d || (x.start_date_local.startsWith(d) && /niet vrij|niet beschikbaar/i.test(x.name || ''))).map(x => ({ id: x.id })); if (ids.length) await api(`${A()}/events/bulk-delete`, 'PUT', ids); }
     else if (cf) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-cf-' + d, category: 'NOTE', name: 'Crossfit The Flock', start_date_local: d + 'T00:00:00', description: 'Manueel toegevoegd in de trainingsplan-app.' }]);
-    else if (sport) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-cf-sport-' + d, category: 'NOTE', name, start_date_local: d + 'T00:00:00', description: 'Andere sport, toegevoegd in de trainingsplan-app.' }]);
-    else { const e = data.events.find(x => x.external_id === (spdel ? 'tp-cf-sport-' : 'tp-cf-') + d); if (e) await api(`${A()}/events/bulk-delete`, 'PUT', [{ id: e.id }]); }
+    else if (sport) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-cf-sport-' + d, category: 'NOTE', name, start_date_local: d + 'T00:00:00', description: 'Andere sport, toegevoegd in de trainingsplan-app.' }, ...(d < data.t ? [markEvent(d, { ...data.marks[d], sport: 1 })] : [])]);
+    else { const e = data.events.find(x => x.external_id === (spdel ? 'tp-cf-sport-' : 'tp-cf-') + d); if (e) await api(`${A()}/events/bulk-delete`, 'PUT', [{ id: e.id }]); const g = spdel ? 'sport' : 'cf'; if (data.marks[d]?.[g]) await setMark(d, g); }
     await run(true);
     if ($('dayMsg')) $('dayMsg').textContent = $('err').hidden ? 'Je plan is aangepast.' : 'Bijwerken mislukt. Zie Vandaag.';
   } catch (e) { $('dayMsg').textContent = 'Mislukt: ' + e.message; b.disabled = false; }
@@ -896,8 +972,10 @@ $('check').addEventListener('submit', saveCheck);
 $('check').addEventListener('change', painToggle);
 $('editCheck').addEventListener('click', () => { editing = true; $('checkMsg').textContent = ''; renderCheck(); });
 $('board').addEventListener('click', ev => { const b = ev.target.closest('[data-day]'); if (b) showDay(b.dataset.day); });
+$('hero').addEventListener('click', ev => { const b = ev.target.closest('[data-done]'); if (b) toggleDone(b); });
 $('tomorrow').addEventListener('click', () => showDay($('tomorrow').dataset.day));
 $('dayDlg').addEventListener('click', ev => { if (ev.target === $('dayDlg') || ev.target.closest('[data-close]')) return $('dayDlg').close(); const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.done) return toggleDone(b);
   if ('spopen' in b.dataset) { const f = $('sportForm'); f.hidden = !f.hidden; b.setAttribute('aria-expanded', !f.hidden); if (!f.hidden) f.scrollIntoView({ block: 'nearest' }); return; }
   editDay(b); });
 $('dayDlg').addEventListener('submit', ev => {
@@ -905,7 +983,7 @@ $('dayDlg').addEventListener('submit', ev => {
   if (!name) { $('dayMsg').textContent = 'Vul eerst een sport in.'; return; }
   const b = document.createElement('button'); Object.assign(b.dataset, { sport: openDay, name }); editDay(b);
 });
-$('open').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if ('settings' in b.dataset) return openSettings(); b.disabled = true; changeLevel(+b.dataset.level); });
+$('open').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if ('settings' in b.dataset) return openSettings(); if (b.dataset.done) return toggleDone(b); if (b.dataset.seen) { SS('tp.seen', b.dataset.seen); return renderOpen(); } b.disabled = true; changeLevel(+b.dataset.level); });
 $('open').addEventListener('change', async ev => {
   const s = ev.target.closest('select[data-act]'); if (!s || !s.value) return;
   try {
