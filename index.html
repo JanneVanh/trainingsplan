@@ -153,6 +153,9 @@ dialog .item .prof{height:52px;margin:12px 0}
 dialog .reason{background:var(--soft);border-radius:12px;padding:12px;font-size:15px;margin-bottom:12px}
 dialog .btns{margin-top:12px}
 dialog .btns button{flex:1 1 140px}
+.sport{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.sport .own{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}
+.sport label{display:block;font-weight:600;margin-top:16px}
 #setForm label{display:block;font-weight:600;margin:14px 0 4px}
 #setForm input{width:100%}
 
@@ -162,7 +165,7 @@ header{max-width:1240px;padding:20px 24px}
 h1{font-size:24px}
 main{max-width:1240px;padding:0 24px 48px;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"week today" "prog today";grid-template-rows:auto 1fr;gap:24px}
 .panel{display:grid;align-content:start}
-#p-today{grid-area:today}#p-week{grid-area:week;gap:16px}#p-prog{grid-area:prog;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#p-today{grid-area:today}#tomorrow{order:1}#p-week{grid-area:week;gap:16px}#p-prog{grid-area:prog;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #p-prog .goal,#p-prog .src{grid-column:1/-1}
 .wk+.wk{margin-top:24px}.wk{display:block}.wk h2{display:block;margin-bottom:10px}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -193,6 +196,7 @@ dialog{border-radius:20px;margin:auto;max-width:520px;padding:24px}
   <div id="err" class="warn" role="alert" hidden></div>
   <div id="warns" hidden></div>
   <div class="hero" id="hero"><p class="meta">Je plan ophalen…</p></div>
+  <button class="tom" id="tomorrow"></button>
   <div class="card">
    <div class="ch"><h2 id="checkTitle">Hoe voel je je?</h2><button class="link" id="editCheck" hidden>Aanpassen</button></div>
    <p class="hint" id="checkSum" hidden></p>
@@ -210,7 +214,6 @@ dialog{border-radius:20px;margin:auto;max-width:520px;padding:24px}
    <p class="hint" id="checkMsg" role="status"></p>
   </div>
   <div class="open" id="open" hidden></div>
-  <button class="tom" id="tomorrow"></button>
  </section>
 
  <section class="panel" id="p-week" aria-label="Week">
@@ -317,6 +320,7 @@ function workout(it, L) {
     text: '3×15 excentrisch kuitheffen op een trede (langzaam zakken)\n3×30 s op één been staan (ogen dicht als dat lukt)\n2×15 enkel met weerstandsband: naar binnen, naar buiten, omhoog\n2×10 enkelcirkels per richting' };
   if (it.kind === 'rest') return { name: 'Rustdag', min: 0, note: true, text: it.reason || 'Rust is ook training.' };
   if (it.kind === 'cf') return { name: it.name || 'Crossfit The Flock', min: 60 };
+  if (it.kind === 'sport') return { name: it.name, min: 0 };
   if (it.kind === 'off') return { name: 'Niet vrij', min: 0 };
   return { name: it.kind, min: 0 };
 }
@@ -349,16 +353,16 @@ function checkLine(c) { return `[tp] pijn=${c.pain} plek=${c.loc || '-'} verm=${
 const RUNS = ['easy', 'long', 'q', 'test'];
 
 /*
- o = { today, level, cf:[datums], runs:[{date,min}], check:{...}|null, painYesterday:number|null, flags:[...], horizon }
+ o = { today, level, cf:[datums], sport:{datum:naam}, runs:[{date,min}], check:{...}|null, painYesterday:number|null, flags:[...], horizon }
  Plant de komende dagen rond de crossfitlessen en past vandaag aan op basis van check-in en signalen.
 */
 function plan(o) {
-  const H = o.horizon || 7, cf = new Set(o.cf || []), off = new Set(o.off || []), L = lvl(o.level), runs = o.runs || [];
-  const days = [], byDate = {}, warn = [], info = [];
+  const H = o.horizon || 7, sport = o.sport || {}, les = new Set(o.cf || []), cf = new Set([...les, ...Object.keys(sport)]), off = new Set(o.off || []), L = lvl(o.level), runs = o.runs || [];
+  const days = [], byDate = {}, warn = [];
   // Intern altijd volle weken plannen (tot en met zondag), zodat de laatste week niet afgekapt wordt.
   const full = diff(o.today, add(monday(add(o.today, H - 1)), 6)) + 1;
   for (let i = 0; i < full; i++) { const d = add(o.today, i); const x = { date: d, dow: dow(d), items: [], why: [] }; days.push(x); byDate[d] = x; }
-  for (const d of days) { if (cf.has(d.date)) d.items.push({ kind: 'cf' }); if (off.has(d.date)) d.items.push({ kind: 'off' }); }
+  for (const d of days) { if (les.has(d.date)) d.items.push({ kind: 'cf' }); if (sport[d.date]) d.items.push({ kind: 'sport', name: sport[d.date] }); if (off.has(d.date)) d.items.push({ kind: 'off' }); }
   const ranToday = runs.some(r => r.date === o.today);
   if (ranToday) byDate[o.today].items.push({ kind: 'done' });
   const runDates = new Set(runs.map(r => r.date));
@@ -388,11 +392,11 @@ function plan(o) {
       // Kwaliteit nooit de dag ná crossfit; de dag ervóór alleen als er geen betere dag is.
       const qOk = order.filter(d => !isCf(add(d, -1)));
       qOk.sort((a, b) => isCf(add(a, 1)) - isCf(add(b, 1)));
-      if (L.q && qOk.length) put(qOk[0], L.q.k === 'test' ? 'test' : 'q', isCf(add(qOk[0], 1)) ? 'Morgen crossfit: hou het laatste herhalingsblok rustiger als je benen zwaar zijn.' : null);
+      if (L.q && qOk.length) put(qOk[0], L.q.k === 'test' ? 'test' : 'q', isCf(add(qOk[0], 1)) ? `Morgen ${les.has(add(qOk[0], 1)) ? 'crossfit' : sport[add(qOk[0], 1)].toLowerCase()}: hou het laatste herhalingsblok rustiger als je benen zwaar zijn.` : null);
       else if (order.length) {
         const pick = order.find(d => !cfAdj(d)) || order[0];
-        put(pick, 'easy', L.q ? 'Geen dag zonder crossfit ervoor of erna: deze week een rustige loop i.p.v. kwaliteit.' : null);
-      } else if (plannable.length) info.push(`Week van ${m}: geen geschikte dag meer voor een extra loop, die laten we vallen.`);
+        put(pick, 'easy', L.q ? `Geen dag zonder crossfit ${Object.keys(sport).some(x => x >= add(m, -1) && x <= add(m, 7)) ? 'of andere sport ' : ''}ervoor of erna: deze week een rustige loop i.p.v. kwaliteit.` : null);
+      }
     }
     // Enkelroutine: 2–3× per week op dagen zonder loop en zonder crossfit.
     const target = plannable.length >= 5 ? 3 : plannable.length >= 3 ? 2 : plannable.length ? 1 : 0;
@@ -439,8 +443,8 @@ function plan(o) {
     t.why.push('Gisteren pijn gemeld: voorzichtig. Doe je check-in.');
   }
   if (c && fl.length && fl.length < 2 && runIt && !t.why.length) t.why.push(`Let op: ${fl.join(', ')}.`);
-  for (const d of [t, tomorrow]) if (d && !d.items.some(i => i.kind === 'q' || i.kind === 'test')) d.why = d.why.filter(w => !w.startsWith('Morgen crossfit'));
-  return { days: days.slice(0, H), L, warn, info };
+  for (const d of [t, tomorrow]) if (d && !d.items.some(i => i.kind === 'q' || i.kind === 'test')) d.why = d.why.filter(w => !w.includes(': hou het laatste herhalingsblok'));
+  return { days: days.slice(0, H), L, warn };
 }
 
 function timeFor(d) { const w = dow(d); return w >= 5 ? '09:30:00' : w === 0 ? '12:00:00' : '18:30:00'; }
@@ -449,7 +453,7 @@ function timeFor(d) { const w = dow(d); return w >= 5 ? '09:30:00' : w === 0 ? '
 function toEvents(res) {
   const out = [];
   for (const d of res.days) for (const it of d.items) {
-    if (it.kind === 'cf' || it.kind === 'done' || it.kind === 'off') continue;
+    if (it.kind === 'cf' || it.kind === 'sport' || it.kind === 'done' || it.kind === 'off') continue;
     const w = workout(it, res.L);
     out.push({
       external_id: `tp-${d.date}-${['ankle', 'rest'].includes(it.kind) ? it.kind : 'sessie'}`,
@@ -501,10 +505,11 @@ function shape(events, acts, well) {
   const latest = cfs.reduce((m, e) => stamp(e) > m ? stamp(e) : m, '');
   const from = latest.slice(0, 10), till = from && TP.add(from, 14);
   const stale = cfs.filter(e => { if (e.external_id === 'tp-cfs-sync') return false; const d = e.start_date_local.slice(0, 10); return stamp(e) < latest && d >= from && d <= till; });
-  const cf = new Set(), off = new Set();
+  const cf = new Set(), off = new Set(), sport = {};
   for (const e of events) {
     const id = e.external_id || '';
     if (stale.includes(e) || id === 'tp-cfs-sync') continue;
+    if (id.startsWith('tp-cf-sport-')) { sport[e.start_date_local.slice(0, 10)] = e.name || 'Andere sport'; continue; }
     if (id.startsWith('tp-off-') || /niet vrij|niet beschikbaar/i.test(e.name || '')) { off.add(e.start_date_local.slice(0, 10)); continue; }
     if (id.startsWith('tp-') && !id.startsWith('tp-cf')) continue;
     if (id.startsWith('tp-cf') || isCfName(e.name)) cf.add(e.start_date_local.slice(0, 10));
@@ -512,7 +517,7 @@ function shape(events, acts, well) {
   for (const a of acts) if (/HIIT|HighIntensity|Crossfit|WeightTraining/i.test(a.type || '') || isCfName(a.name)) cf.add(a.start_date_local.slice(0, 10));
   const runs = acts.filter(a => RUNTYPES.includes(a.type)).map(a => ({ id: a.id, date: a.start_date_local.slice(0, 10), min: (a.moving_time || 0) / 60, dist: a.distance || 0, hr: a.average_heartrate, rpe: a.icu_rpe, name: a.name }));
   const checks = {}; for (const w of well) { const c = TP.parseCheck(w.comments); if (c) checks[w.id] = c; }
-  return { events, acts, well, st, cf: [...cf], off: [...off], runs, checks, t, stale, lastSync: latest };
+  return { events, acts, well, st, cf: [...cf], sport, off: [...off], runs, checks, t, stale };
 }
 
 async function fetchAll() {
@@ -539,7 +544,7 @@ function sampleData() {
   const acts = [{ id: last.id, name: last.name, type: 'Run', start_date_local: last.date + 'T09:30:00' }];
   const well = [...Array(30)].map((_, i) => ({ id: TP.add(t, i - 29), hrv: 48 + (i % 5), restingHR: 56 }));
   const events = [{ id: 'r', external_id: 'tp-review-' + m, start_date_local: m + 'T00:00:00', description: 'Je liep vorige week twee keer, zonder pijn. De lopen voelden makkelijk aan en je HRV ligt in je normale zone. Je kunt een niveau hoger.\n\n[tp-review] {"week":"' + m + '","advice":"up"}' }];
-  return { events, acts, well, st: { start: TP.add(m, -35), level: 4, levelWeek: TP.add(m, -7) }, cf, off: [], runs, checks, t };
+  return { events, acts, well, st: { start: TP.add(m, -35), level: 4, levelWeek: TP.add(m, -7) }, cf, sport: {}, off: [], runs, checks, t };
 }
 
 // ---------- plannen ----------
@@ -548,7 +553,7 @@ function compute() {
   const c = data.checks[t] || null, cy = data.checks[TP.add(t, -1)];
   // Plan tot en met zondag van volgende week, zodat het bord twee volle weken (ma–zo) toont.
   const H = TP.diff(t, TP.add(TP.monday(t), 13)) + 1;
-  result = TP.plan({ today: t, horizon: H, level: state.level, cf: data.cf, off: data.off || [], runs: data.runs, check: c, painYesterday: cy ? cy.pain : null, flags: TP.flags(data.well, t) });
+  result = TP.plan({ today: t, horizon: H, level: state.level, cf: data.cf, sport: data.sport, off: data.off || [], runs: data.runs, check: c, painYesterday: cy ? cy.pain : null, flags: TP.flags(data.well, t) });
 }
 
 async function sync() {
@@ -607,12 +612,13 @@ const PATHS = {
   run: '<path d="M3 7v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2c0-2-1.500-3-4-3.500-2-.4-3.500-2-5-5L10 9C8 10.500 5 10 3 7zM3 15h18M12.500 11.500l2-1.500"/>',
   q: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', test: '<circle cx="12" cy="14" r="7"/><path d="M12 14v-4M9 3h6"/>',
   cf: '<path d="M7 7v10M4 9.500v5M17 7v10M20 9.500v5M7 12h10"/>',
+  sport: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6c3.500 3.500 3.500 8.500 0 12M18 6c-3.500 3.500-3.500 8.500 0 12"/>',
   row: '<path d="M3 18c2.200 0 2.200-1.500 4.500-1.500S9.800 18 12 18s2.200-1.500 4.500-1.500S18.800 18 21 18M5 4l8 8M12 10l4 1-1 3-3-1z"/>',
   ankle: '<path d="M9 3v9l-4 4.500A2 2 0 0 0 6.500 20H18a2 2 0 0 0 2-2c0-2-2.500-3-5-3.500V3"/>',
   rest: '<path d="M20 14A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10z"/>', off: '<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',
   check: '<path d="M5 12.500l5 5L20 7"/>', alert: '<path d="M12 4L2.500 20h19zM12 10v4M12 17v.1"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>' };
 const icon = (k, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${PATHS[k]}</svg>`;
-const KIND = { cf: ['cf', 'cf'], easy: ['run', 'run'], long: ['run', 'run'], q: ['q', 'run'], test: ['test', 'run'], row: ['row', 'row'], ankle: ['ankle', 'rest'], rest: ['rest', 'rest'], done: ['check', 'run'], off: ['off', 'rest'] };
+const KIND = { cf: ['cf', 'cf'], sport: ['sport', 'cf'], easy: ['run', 'run'], long: ['run', 'run'], q: ['q', 'run'], test: ['test', 'run'], row: ['row', 'row'], ankle: ['ankle', 'rest'], rest: ['rest', 'rest'], done: ['check', 'run'], off: ['off', 'rest'] };
 const kicon = k => icon(KIND[k][0], 'c-' + KIND[k][1]);
 const PH = { Basis: 'Basisweek', Test: 'Testweek', Opbouw: 'Opbouwweek', Herstelweek: 'Herstelweek' };
 const longDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('nl-BE', { weekday: 'long', day: 'numeric', month: 'long' }); };
@@ -654,6 +660,7 @@ function profile(text) {
 function describe(it, d) {
   const w = TP.workout(it, result.L), dw = d.dow, part = dw >= 5 ? 'voormiddag' : dw === 0 ? 'overdag' : 'avond';
   if (it.kind === 'cf') return { name: 'Crossfit', dur: '1 uur', meta: 'Groepsles · 1 uur' };
+  if (it.kind === 'sport') return { name: it.name, dur: '', meta: 'Andere sport' };
   if (it.kind === 'done') return { name: 'Loop gedaan', dur: it.min ? it.min + ' min' : '', meta: it.min ? it.min + ' min' : 'Goed gedaan. Details staan in intervals.icu.' };
   if (it.kind === 'off') return { name: 'Niet vrij', dur: '', meta: 'Geen training gepland' };
   if (it.kind === 'rest') return { name: 'Rust', dur: '', meta: it.reason || 'Rust is ook training.' };
@@ -676,6 +683,7 @@ function render() {
     // Voorbije dagen van deze week: wat er echt gebeurd is.
     const items = [];
     if (data.cf.includes(date)) items.push({ kind: 'cf' });
+    if (data.sport[date]) items.push({ kind: 'sport', name: data.sport[date] });
     for (const r of data.runs.filter(r => r.date === date)) items.push({ kind: 'done', min: Math.round(r.min) });
     return { date, dow: TP.dow(date), items, why: [], past: true };
   });
@@ -712,7 +720,7 @@ function renderOpen() {
     const rv = data.events.find(e => e.external_id === 'tp-review-' + cur);
     let review = null; try { review = rv ? JSON.parse((/\[tp-review\]\s*(\{.*\})/.exec(rv.description || '') || [])[1]) : null; } catch {}
     const text = rv ? (rv.description || '').split('[tp-review]')[0].trim()
-      : `Vorige week: ${n} loop${n === 1 ? '' : 'en'}${pain ? ', met pijn gemeld' : ', geen pijn'}. ${n >= 2 && !pain && !top ? 'Je bent klaar voor het volgende niveau.' : 'Blijf nog een week op dit niveau.'}`;
+      : `Vorige week: ${n} ${n === 1 ? 'loop' : 'lopen'}${pain ? ', met pijn gemeld' : ', geen pijn'}. ${n >= 2 && !pain && !top ? 'Je bent klaar voor het volgende niveau.' : 'Blijf nog een week op dit niveau.'}`;
     const advice = review?.advice || (n >= 2 && !pain && !top ? 'up' : 'stay');
     const btn = (step, label, k) => `<button class="${advice === k ? 'pri' : ''}" data-level="${step}">${label}</button>`;
     out.push(`<div class="card"><h2>${rv ? 'Weekreview' : 'Voorstel voor deze week'}</h2><p style="white-space:pre-line">${esc(text)}</p>
@@ -722,12 +730,7 @@ function renderOpen() {
   const from = TP.add(t, -7), list = data.acts.filter(a => a.start_date_local.slice(0, 10) >= from && !a.icu_rpe);
   if (list.length) out.push(`<div class="card"><h2>Hoe zwaar was het?</h2><p class="hint">1 = heel licht, 10 = maximaal</p>${list.map(a => `<div class="rpe"><span>${esc(a.name)}<br><span class="hint">${esc(longDate(a.start_date_local.slice(0, 10)))}</span></span>
     <select data-act="${esc(a.id)}" id="rpe-${esc(a.id)}" aria-label="Zwaarte van ${esc(a.name)}"><option value="">Kies</option>${[...Array(10)].map((_, i) => `<option>${i + 1}</option>`).join('')}</select></div>`).join('')}</div>`);
-  for (const w of result.info) out.push(`<div class="card">${esc(w)}</div>`);
-  if (!demo) {
-    const ls = data.lastSync;
-    if (!ls) out.push('<div class="card">Je iPhone heeft nog geen groepslessen doorgestuurd. Voeg ze voorlopig zelf toe: tik in Week op een dag.</div>');
-    else if (ls.slice(0, 10) < TP.add(t, -2)) out.push(`<div class="card">Je iPhone stuurde je groepslessen het laatst door op ${esc(ls.replace('T', ' om '))}. Kijk de automatisering na.</div>`);
-  } else out.push('<div class="card"><h2>Dit is een voorbeeld</h2><p>Vul je API-sleutel in om je eigen plan te zien.</p><div class="btns"><button class="pri" data-settings>Instellingen openen</button></div></div>');
+  if (demo) out.push('<div class="card"><h2>Dit is een voorbeeld</h2><p>Vul je API-sleutel in om je eigen plan te zien.</p><div class="btns"><button class="pri" data-settings>Instellingen openen</button></div></div>');
   $('open').hidden = !out.length;
   $('open').innerHTML = out.join('');
 }
@@ -822,21 +825,24 @@ const ro = new ResizeObserver(draw); ro.observe(chart);
 // ---------- dagdetail ----------
 function dayHtml(date) {
   const d = days.find(x => x.date === date); if (!d) return;
-  const hasCf = d.items.some(i => i.kind === 'cf'), manual = demo ? hasCf : data.events.some(e => e.external_id === 'tp-cf-' + date), isOff = (data.off || []).includes(date);
-  const btn = d.past ? '' : (!hasCf ? `<button data-cf="${date}">Crossfit toevoegen</button>` : manual ? `<button data-cfdel="${date}">Crossfit verwijderen</button>` : '') +
-    (isOff ? `<button data-offdel="${date}">Toch vrij</button>` : hasCf ? '' : `<button data-off="${date}">Ik ben niet vrij</button>`);
+  const hasCf = d.items.some(i => i.kind === 'cf'), manual = demo ? hasCf : data.events.some(e => e.external_id === 'tp-cf-' + date), isOff = (data.off || []).includes(date), sp = data.sport[date];
+  // Een andere sport kan ook achteraf, op voorbije dagen van deze week.
+  const btn = (sp ? `<button data-spdel="${date}">${esc(sp)} verwijderen</button>` : '<button data-spopen aria-expanded="false">Andere sport toevoegen</button>') + (d.past ? '' : (!hasCf ? `<button data-cf="${date}">Crossfit toevoegen</button>` : manual ? `<button data-cfdel="${date}">Crossfit verwijderen</button>` : '') +
+    (isOff ? `<button data-offdel="${date}">Toch vrij</button>` : hasCf || sp ? '' : `<button data-off="${date}">Ik ben niet vrij</button>`));
   $('dayBody').innerHTML = `<div class="ch"><h2 id="dayTitle">${esc(cap(longDate(date)))}</h2><button class="ico" data-close aria-label="Sluiten">${icon('x')}</button></div>` +
     (d.why.length ? `<p class="reason">${d.why.map(esc).join('<br>')}</p>` : '') +
     itemsOf(d).map(it => { const x = describe(it, d); return `<div class="item"><div class="it">${kicon(it.kind)}<b>${esc(x.name)}</b></div><p class="hint">${esc(x.meta)}</p>${x.text ? `<div class="c-${KIND[it.kind][1]}">${profile(x.text)}</div>${stepsHtml(x.text)}` : ''}</div>`; }).join('') +
-    (btn ? `<div class="btns">${btn}</div>` : '') + '<p class="hint" id="dayMsg" role="status"></p>';
+    `<div class="btns">${btn}</div>` + (sp ? '' : `<form class="sport" id="sportForm" hidden><h3>Welke sport?</h3><div class="btns">${['Padel', 'Tennis', 'Fietsen', 'Zwemmen'].map(n => `<button type="button" data-sport="${date}" data-name="${n}">${n}</button>`).join('')}</div>
+      <label for="sportName">Iets anders</label><div class="own"><input type="text" id="sportName" maxlength="40" autocomplete="off"><button class="pri">Toevoegen</button></div></form>`) + '<p class="hint" id="dayMsg" role="status"></p>';
 }
 function showDay(date) { openDay = date; dayHtml(date); $('dayDlg').showModal(); $('dayDlg').scrollTop = 0; }
 
 async function editDay(b) {
-  const { cf, cfdel, off, offdel } = b.dataset, d = cf || cfdel || off || offdel;
+  const { cf, cfdel, off, offdel, sport, spdel, name } = b.dataset, d = cf || cfdel || off || offdel || sport || spdel;
   if (!d) return;
   if (demo) {
     if (cf) data.cf.push(d); if (cfdel) data.cf = data.cf.filter(x => x !== d);
+    if (sport) data.sport[d] = name; if (spdel) delete data.sport[d];
     data.off = data.off || []; if (off) data.off.push(d); if (offdel) data.off = data.off.filter(x => x !== d);
     compute(); render(); $('dayMsg').textContent = 'Je plan is aangepast.'; return;
   }
@@ -845,7 +851,8 @@ async function editDay(b) {
     if (off) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-off-' + d, category: 'NOTE', name: 'Niet vrij', start_date_local: d + 'T00:00:00', description: 'Geen training plannen (trainingsplan-app).' }]);
     else if (offdel) { const ids = data.events.filter(x => x.external_id === 'tp-off-' + d || (x.start_date_local.startsWith(d) && /niet vrij|niet beschikbaar/i.test(x.name || ''))).map(x => ({ id: x.id })); if (ids.length) await api(`${A()}/events/bulk-delete`, 'PUT', ids); }
     else if (cf) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-cf-' + d, category: 'NOTE', name: 'Crossfit The Flock', start_date_local: d + 'T00:00:00', description: 'Manueel toegevoegd in de trainingsplan-app.' }]);
-    else { const e = data.events.find(x => x.external_id === 'tp-cf-' + d); if (e) await api(`${A()}/events/bulk-delete`, 'PUT', [{ id: e.id }]); }
+    else if (sport) await api(`${A()}/events/bulk?upsert=true`, 'POST', [{ external_id: 'tp-cf-sport-' + d, category: 'NOTE', name, start_date_local: d + 'T00:00:00', description: 'Andere sport, toegevoegd in de trainingsplan-app.' }]);
+    else { const e = data.events.find(x => x.external_id === (spdel ? 'tp-cf-sport-' : 'tp-cf-') + d); if (e) await api(`${A()}/events/bulk-delete`, 'PUT', [{ id: e.id }]); }
     await run(true);
     if ($('dayMsg')) $('dayMsg').textContent = $('err').hidden ? 'Je plan is aangepast.' : 'Bijwerken mislukt. Zie Vandaag.';
   } catch (e) { $('dayMsg').textContent = 'Mislukt: ' + e.message; b.disabled = false; }
@@ -890,7 +897,14 @@ $('check').addEventListener('change', painToggle);
 $('editCheck').addEventListener('click', () => { editing = true; $('checkMsg').textContent = ''; renderCheck(); });
 $('board').addEventListener('click', ev => { const b = ev.target.closest('[data-day]'); if (b) showDay(b.dataset.day); });
 $('tomorrow').addEventListener('click', () => showDay($('tomorrow').dataset.day));
-$('dayDlg').addEventListener('click', ev => { if (ev.target === $('dayDlg') || ev.target.closest('[data-close]')) return $('dayDlg').close(); const b = ev.target.closest('button'); if (b) editDay(b); });
+$('dayDlg').addEventListener('click', ev => { if (ev.target === $('dayDlg') || ev.target.closest('[data-close]')) return $('dayDlg').close(); const b = ev.target.closest('button'); if (!b) return;
+  if ('spopen' in b.dataset) { const f = $('sportForm'); f.hidden = !f.hidden; b.setAttribute('aria-expanded', !f.hidden); if (!f.hidden) f.scrollIntoView({ block: 'nearest' }); return; }
+  editDay(b); });
+$('dayDlg').addEventListener('submit', ev => {
+  ev.preventDefault(); const name = $('sportName').value.trim();
+  if (!name) { $('dayMsg').textContent = 'Vul eerst een sport in.'; return; }
+  const b = document.createElement('button'); Object.assign(b.dataset, { sport: openDay, name }); editDay(b);
+});
 $('open').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if ('settings' in b.dataset) return openSettings(); b.disabled = true; changeLevel(+b.dataset.level); });
 $('open').addEventListener('change', async ev => {
   const s = ev.target.closest('select[data-act]'); if (!s || !s.value) return;
